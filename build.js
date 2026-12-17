@@ -74,7 +74,7 @@ for(const id of ids)writeFileSync("dist/"+id+".html",html.replace("<title>PDFZer
 writeFileSync("dist/manifest.webmanifest",JSON.stringify({name:"PDFZero",short_name:"PDFZero",start_url:"./",scope:"./",display:"standalone",background_color:"#02050a",theme_color:"#02050a",icons:[{src:"icon.svg",sizes:"any",type:"image/svg+xml",purpose:"any"}]}))
 writeFileSync("dist/icon.svg",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#0067e9"/><text x="96" y="140" text-anchor="middle" fill="white" font-size="135" font-family="sans-serif">0</text></svg>')
 writeFileSync("dist/PDFZero.zip", zipSync(source));
-const assets=readdirSync("dist").filter(n=>n!=="sw.js")
+const assets=["index.html","ui.css","app.js","product.js","shared.js","preview.js","editing.js","lucide.min.js","font.woff2","manifest.webmanifest","icon.svg",...ids.map(id=>id+".html")]
 const version=createHash("sha256").update(assets.map(n=>readFileSync("dist/"+n)).reduce((a,b)=>Buffer.concat([a,b]),Buffer.alloc(0))).digest("hex").slice(0,12)
 writeFileSync("dist/sw.js",`
 const cacheName="pdfzero-${version}";
@@ -82,7 +82,7 @@ const assets=${JSON.stringify(assets)};
 self.addEventListener("install",event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName);
  for(let i=0;i<assets.length;i++){
-  const response=await fetch(assets[i]);
+  const response=await fetch(assets[i],{cache:"no-cache"});
   if(!response.ok)throw Error("Offline asset failed: "+assets[i]);
   await cache.put(assets[i],response);
   const clients=await self.clients.matchAll();
@@ -95,7 +95,13 @@ self.addEventListener("fetch",event=>{
  if(event.request.method!=="GET"||new URL(event.request.url).origin!==location.origin)return;
  const url=new URL(event.request.url);
  if(url.pathname.endsWith("/"))url.pathname+="index.html";
- event.respondWith(caches.open(cacheName).then(cache=>cache.match(url.href)).then(response=>response||fetch(event.request)));
+ event.respondWith((async()=>{
+  const cache=await caches.open(cacheName),cached=await cache.match(url.href);
+  if(cached)return cached;
+  const response=await fetch(event.request);
+  if(response.ok)await cache.put(url.href,response.clone());
+  return response;
+ })());
 });
 `);
 

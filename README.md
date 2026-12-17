@@ -51,7 +51,7 @@ Set CHROME to an existing Chrome or Chromium executable to skip the browser inst
 AGPL-3.0 under LICENSE. MuPDF is provided under the AGPL. Keep the corresponding source available for network users, including changes when applicable. Review licensing before commercial distribution. Dependency versions and sources are pinned in package-lock.json. The build adapts the Tesseract.js Core module entry point and packages the English data from @tesseract.js-data/eng for local use. The build copies library notices into dist/ and the licenses/ folder in PDFZero.zip.
 ## Offline app and batch jobs
 
-The app caches its assets, including English OCR, after first loading online. Wait for Offline access ready before disconnecting. Browser storage eviction or clearing site data removes offline availability. Install app appears when supported by the browser. Updates activate after existing app tabs close.
+The app caches its page, scripts, styles and icons first. Large PDF and OCR engines are cached on demand when their tool is used, which makes the first visit much faster. Wait for the app files to finish caching before relying on offline access. Browser storage eviction or clearing site data removes offline availability. Install app appears when supported by the browser.
 
 Each tool has a static URL such as rotate.html. Deploy the full dist folder to preserve those URLs. Generated pages include tool titles and descriptions.
 

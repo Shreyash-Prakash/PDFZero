@@ -35,7 +35,7 @@ function theme(mode) {
   $("#theme").setAttribute("aria-label", label);
   $("#theme").innerHTML =
     '<i data-lucide="' + (mode === "dark" ? "sun" : "moon") + '"></i>';
-  lucide.createIcons();
+  if(window.lucide)lucide.createIcons();
 }
 let initial = "dark";
 try {
@@ -74,9 +74,10 @@ function show() {
           `<button class=tool id="${id}"><b class=file><i data-lucide="${icon}"></i></b><span>${title}<small>${desc}</small></span><i data-lucide=arrow-right></i></button>`,
       )
       .join("") || "<p>No matches. Try “split” or “image”.</p>";
-  lucide.createIcons();
+  if(window.lucide)lucide.createIcons();
 }
 show();
+window.addEventListener("load",()=>{if(window.lucide)lucide.createIcons()},{once:true});
 $("#more").onclick = () => {
   all = !all;
   show();
@@ -123,7 +124,7 @@ $("#grid").onclick = (e) => {
   const id = e.target.closest("button")?.id;
   if (!id) return;
   history.replaceState(null,"",id+".html");
-  const multiple = !["sign","annotate"].includes(id),
+  const multiple = ["merge","images"].includes(id),
     images = id === "images";
   const settings = {
     merge:

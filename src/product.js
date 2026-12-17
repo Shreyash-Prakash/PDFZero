@@ -28,8 +28,8 @@ export function setupProduct(tools){
  new MutationObserver(apply).observe(document.getElementById("grid"),{childList:true,subtree:true})
  const status=document.createElement("p");status.id="offline";status.role="status";document.querySelector("footer").append(status);apply()
  if("serviceWorker"in navigator){
- navigator.serviceWorker.addEventListener("message",e=>{if(e.data.type==="cache-progress"){offline=language==="hi"?`ऑफ़लाइन संसाधन ${e.data.done}/${e.data.total} सहेजे गए।`:language==="es"?`Recursos sin conexión ${e.data.done}/${e.data.total} guardados.`:`Saving offline files · ${e.data.done}/${e.data.total}`;apply()}})
- navigator.serviceWorker.register("sw.js").then(async()=>{await navigator.serviceWorker.ready;offline=(labels[language]||labels.en).offline;apply()}).catch(()=>{offline="Offline setup failed. Reconnect and reload to retry.";apply()})
+ navigator.serviceWorker.addEventListener("message",e=>{if(e.data.type==="cache-progress"){offline=language==="hi"?`ऐप ऑफ़लाइन उपयोग के लिए ${e.data.done}/${e.data.total} फ़ाइलें सहेज रहा है।`:language==="es"?`Guardando ${e.data.done}/${e.data.total} archivos para uso sin conexión.`:`Saving app files for offline use · ${e.data.done}/${e.data.total}`;apply()}})
+ navigator.serviceWorker.register("sw.js").then(async()=>{await navigator.serviceWorker.ready;offline=(labels[language]||labels.en).offline+" PDF engines load when needed.";apply()}).catch(()=>{offline="Offline setup failed. Reconnect and reload to retry.";apply()})
  }else{offline="Offline access is unavailable in this browser.";apply()}
  let prompt;const install=document.createElement("button");install.textContent=labels[language].install;install.hidden=true;nav.append(install)
  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();prompt=e;install.hidden=false})
