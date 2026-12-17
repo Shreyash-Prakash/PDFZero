@@ -1,0 +1,18 @@
+{
+  "name": "pdfzero",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@tesseract.js-data/eng": "1.0.0",
+    "fflate": "^0.8.4",
+    "lucide": "^1.93.0",
+    "mupdf": "^1.28.6",
+    "tesseract.js-core": "6.1.2"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "start": "node server.js",
+    "test": "node --test checks.test.js"
+  }
+}

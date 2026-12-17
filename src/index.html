@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#02050a">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><meta
+    http-equiv="Content-Security-Policy"
+    content="img-src 'self' data: blob:; default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; form-action 'none'; base-uri 'none'; connect-src 'self'"
+  />
+  <link rel="icon" href="data:," /><title>PDFZero · Local PDF tools</title
+  ><link rel="stylesheet" href="ui.css" />
+  <a class="skip" href="#tools">Skip to tools</a>
+  <header>
+    <a class="brand" href="./"><b class="file">0</b>PDFZero</a>
+    <nav>
+      <button id="theme" aria-label="Switch theme">
+        <i data-lucide="sun"></i></button
+      ><a href="#tools">All tools</a><button id="privacy">Privacy</button
+      ><a href="PDFZero.zip" download>Source ↓</a>
+    </nav>
+  </header>
+  <div class="hero">
+    <svg class="light" viewBox="0 0 1500 400" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="g">
+          <stop stop-color="#00ddff" />
+          <stop offset=".34" stop-color="#0263ff" stop-opacity="0" />
+          <stop offset=".66" stop-color="#0263ff" stop-opacity="0" />
+          <stop offset="1" stop-color="#13baff" />
+        </linearGradient>
+        <filter id="f" x="-30%" y="-100%" width="160%" height="300%">
+          <feGaussianBlur stdDeviation="14" />
+        </filter>
+        <path
+          id="p"
+          d="M-40 30 C265 370 380 242 735 345 S1225 330 1560 15"
+          fill="none"
+          stroke="url(#g)"
+        />
+      </defs>
+      <use href="#p" stroke-width="28" filter="url(#f)" opacity=".55" />
+      <use href="#p" stroke-width="2" />
+    </svg>
+    <button class="badge">
+      <i data-lucide="shield-check"></i>Local processing
+    </button>
+    <h1>Everyday PDF tools.<br />Right on your device.</h1>
+    <p>Work with your files without uploading them.</p>
+    <label class="search"
+      ><i data-lucide="search"></i
+      ><input
+        id="query"
+        type="search"
+        placeholder="Search PDF tools"
+        aria-label="Search PDF tools"
+      /><kbd>Ctrl K</kbd></label
+    >
+  </div>
+  <main id="tools">
+    <section>
+      <h2>Popular tools</h2>
+      <button id="more">View all →</button>
+    </section>
+    <div id="grid"></div>
+  </main>
+  <footer>
+    PDFZero · No sign-in or tracking &nbsp; · &nbsp;
+    <a href="PDFZero.zip">Source & licenses</a>
+  </footer>
+  <dialog aria-labelledby="dialog-title">
+    <button id="close" aria-label="Close">×</button>
+    <div id="body"></div>
+  </dialog>
+  <script src="lucide.min.js"></script>
+  <script type="module" src="app.js"></script>
+</html>
