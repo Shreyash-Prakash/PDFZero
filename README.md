@@ -12,6 +12,10 @@ Use Node 22+ and npm on Windows, macOS or Linux.
 
 Open http://127.0.0.1:3000. Set PORT to change the development port. Rebuild after editing src/. For production, serve only dist/ using HTTPS with the application/wasm MIME type for .wasm files. The included Node server binds to loopback for development.
 
+## Tool order
+
+The home page ranks Merge, Compress, Split, PDF to JPG, PDF to PNG, and Images to PDF first. The remaining tools follow with rotate, organize, protect, sign, annotate, page numbers, watermark, OCR, extract text, crop, and metadata removal. This is a practical discovery order based on the frequently used tool groupings shown by [PDF24](https://tools.pdf24.org/en/all-tools) and the core tool sets emphasized by [iLovePDF](https://www.ilovepdf.com/). These sites do not publish per-tool usage counts, so treat the order as a qualitative estimate rather than measured usage data.
+
 ## Working with pages
 
 Select a PDF to load thumbnails. Each preview batch contains at most 12 pages. Use the arrows beside the page count to change batches. Click a thumbnail to exclude or restore it. In Organize, drag pages, use the touch handle or move them with the arrows. Enter a list such as 3, 1-2 for larger moves. Blank selects all pages in their original order. Reset restores all pages. In Merge, use Preview on a file row to inspect it.
