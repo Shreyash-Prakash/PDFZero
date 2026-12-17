@@ -69,9 +69,16 @@
     PDFZero · No sign-in or tracking &nbsp; · &nbsp;
     <a href="PDFZero.zip">Source & licenses</a>
   </footer>
-  <dialog aria-labelledby="dialog-title">
+  <dialog id="tool-dialog" aria-labelledby="dialog-title">
     <button id="close" aria-label="Close">×</button>
     <div id="body"></div>
+  </dialog>
+  <dialog id="privacy-dialog" aria-labelledby="privacy-title">
+    <button id="privacy-close" aria-label="Close privacy information">×</button>
+    <h2 id="privacy-title">Local processing</h2>
+    <p id="privacy-copy">Your documents stay on your device.</p>
+    <p id="privacy-host">PDFZero has no document upload endpoint or analytics. Your browser may cache app files and the host may log asset requests.</p>
+    <a href="PDFZero.zip">Download source and licenses ↘</a>
   </dialog>
   <script src="lucide.min.js"></script>
   <script type="module" src="app.js"></script>

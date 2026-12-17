@@ -79,7 +79,17 @@ const version=createHash("sha256").update(assets.map(n=>readFileSync("dist/"+n))
 writeFileSync("dist/sw.js",`
 const cacheName="pdfzero-${version}";
 const assets=${JSON.stringify(assets)};
-self.addEventListener("install",event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets))));
+self.addEventListener("install",event=>event.waitUntil((async()=>{
+ const cache=await caches.open(cacheName);
+ for(let i=0;i<assets.length;i++){
+  const response=await fetch(assets[i]);
+  if(!response.ok)throw Error("Offline asset failed: "+assets[i]);
+  await cache.put(assets[i],response);
+  const clients=await self.clients.matchAll();
+  for(const client of clients)client.postMessage({type:"cache-progress",done:i+1,total:assets.length});
+ }
+})()));
+self.addEventListener("message",event=>{if(event.data==="activate-update")self.skipWaiting()});
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("pdfzero-")&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
  if(event.request.method!=="GET"||new URL(event.request.url).origin!==location.origin)return;

@@ -75,7 +75,8 @@ export function createEditor(root, file, id, changed) {
  </div>
  <label id=noteLabel hidden>Comment<input id=note maxlength=500 placeholder="Enter a note, then tap the page"></label>
  <small role=status id=editorStatus></small>
- <div class=paper hidden><img alt="Page to edit"><canvas aria-label="Draw on this page"></canvas></div></div>`;
+ <div class=paper hidden><img alt="Page to edit"><canvas tabindex=0 aria-label="Draw on this page. Use arrow keys to move the pointer and Enter to place a point. Press Escape to stop."></canvas></div>
+ <div class="keyboard-draw" role=group aria-label="Keyboard drawing controls"><button type=button id=keyLeft aria-label="Move drawing cursor left">←</button><button type=button id=keyUp aria-label="Move drawing cursor up">↑</button><button type=button id=keyDown aria-label="Move drawing cursor down">↓</button><button type=button id=keyRight aria-label="Move drawing cursor right">→</button><button type=button id=keyPoint>Place point</button><button type=button id=keyFinish>Finish stroke</button></div></div>`;
   const marks = [],
     canvas = $(".paper canvas"),
     ctx = canvas.getContext("2d"),
@@ -83,6 +84,7 @@ export function createEditor(root, file, id, changed) {
     status = $("#editorStatus");
   const mode = () => $("#mode")?.value || "pen";
   const ink = $(".editor [name=color]");
+  const keyCursor={x:.5,y:.5,active:false};
   let index = 0,
     count = 0,
     worker,
@@ -251,6 +253,21 @@ export function createEditor(root, file, id, changed) {
     current = null;
     paint();
   };
+  function keyboardPoint(){
+    const p=[keyCursor.x,keyCursor.y]
+    if(!keyCursor.active){keyCursor.active=true;current={mode:mode(),note:$("#note")?.value.trim()||"",page:index,color:ink.value,weight:Number($("#weight").value),points:[p]};changed();canvas.focus()}
+    else current.points.push(p)
+    paint()
+  }
+  function finishKeyboard(){
+    if(!current)return
+    if(current.mode==="highlight"&&current.points.length<2)current.points.push([Math.min(1,current.points[0][0]+.2),current.points[0][1]])
+    if(current.mode==="note"&&!current.note){status.textContent="Enter a comment first.";current=null;keyCursor.active=false;return}
+    marks.push(current);current=null;keyCursor.active=false;update();paint()
+  }
+  const nudge=(dx,dy)=>{keyCursor.x=Math.max(0,Math.min(1,keyCursor.x+dx));keyCursor.y=Math.max(0,Math.min(1,keyCursor.y+dy));if(keyCursor.active)keyboardPoint();else{ctx.save();paint();ctx.restore();status.textContent="Cursor "+Math.round(keyCursor.x*100)+"%, "+Math.round(keyCursor.y*100)+"%. Activate Place point to begin.";canvas.focus()}}
+  $("#keyLeft").onclick=()=>nudge(-.02,0);$("#keyRight").onclick=()=>nudge(.02,0);$("#keyUp").onclick=()=>nudge(0,-.02);$("#keyDown").onclick=()=>nudge(0,.02);$("#keyPoint").onclick=keyboardPoint;$("#keyFinish").onclick=finishKeyboard;
+  canvas.onkeydown=(e)=>{if(e.key==="Escape"){current=null;keyCursor.active=false;paint();e.preventDefault()}};
   $("#prev").onclick = () => {
     index--;
     load();

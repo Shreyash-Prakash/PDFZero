@@ -9,6 +9,7 @@ import { createPreview, reviewPDF } from "./preview.js";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
   body = $("#body");
+const privacyDialog = $("#privacy-dialog");
 export const tools = [
   ["merge", "Merge PDF", "Combine files into one.", "files"],
   ["split", "Split PDF", "Separate pages into PDFs.", "scissors"],
@@ -93,10 +94,9 @@ document.onkeydown = (e) => {
   }
 };
 $("#privacy").onclick = $(".badge").onclick = () => {
-  body.innerHTML =
-    '<h2 id=dialog-title>Local processing</h2><p>Your browser loads the app and PDF engine from this site. Selected files stay on your device. Only your theme preference is saved by the app. PDFZero has no upload endpoint, analytics or document database.</p><p>Close a tool to stop processing and release its files. Downloads stay on your device. Your browser may cache app assets, and the host may log ordinary page requests.</p><a href="PDFZero.zip">Download source and licenses ↘</a>';
-  modal.showModal();
+  privacyDialog.showModal();
 };
+$("#privacy-close").onclick=()=>privacyDialog.close();
 
 function clear() {
   worker?.terminate();

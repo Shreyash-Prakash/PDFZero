@@ -258,6 +258,11 @@ export function createPreview(
     draw();
     load();
   };
+  root.onkeydown=(event)=>{
+    if(!root.open||event.target.matches("input,select,textarea,button"))return;
+    if(event.key==="ArrowLeft"&&offset>0){offset=Math.max(0,offset-batchSize);draw();load();event.preventDefault()}
+    if(event.key==="ArrowRight"&&offset+batchSize<count){offset=Math.min(count-batchSize,offset+batchSize);draw();load();event.preventDefault()}
+  };
   if (spec)
     get("reset").onclick = () => {
       changed();
