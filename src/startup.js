@@ -5,7 +5,7 @@ import("./app.js").catch(error => {
   grid.replaceChildren();
   const message = document.createElement("p");
   message.setAttribute("role", "alert");
-  message.textContent = "PDFZero could not load its tools. Check your connection, then repair the saved app files.";
+  message.textContent = location.protocol === "file:" ? "PDFZero must be opened through its local web server. Run npm start in the project folder, then open http://localhost:3000/." : "PDFZero could not load its tools. Reload the page or repair the saved app files.";
   const retry = document.createElement("button");
   retry.textContent = "Repair app and reload";
   retry.onclick = async () => {

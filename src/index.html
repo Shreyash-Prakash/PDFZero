@@ -9,7 +9,7 @@
     http-equiv="Content-Security-Policy"
     content="img-src 'self' data: blob:; default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; form-action 'none'; base-uri 'none'; connect-src 'self'"
   />
-  <link rel="icon" href="data:," /><title>PDFZero · Local PDF tools</title
+  <link rel="icon" type="image/svg+xml" href="PDFZero-logo.svg" /><title>PDFZero · Local PDF tools</title
   ><link rel="stylesheet" href="ui.css" />
   <a class="skip" href="#tools">Skip to tools</a>
   <header>
@@ -60,11 +60,23 @@
   </div>
   <main id="tools">
     <section>
-      <h2>Popular tools</h2>
-      <button id="more">View all →</button>
+      <div><p class="eyebrow">THE COMPLETE TOOLKIT</p><h2>All PDF tools</h2></div>
+      <span id="tool-count" aria-live="polite"></span>
     </section>
-    <div id="grid"><p>Loading PDF tools�</p></div><noscript><p>Enable JavaScript to use these local PDF tools.</p></noscript>
-  </main>
+    <div class="filters" role="group" aria-label="Filter tools by category">
+      <button class="filter active" data-category="All tools" aria-pressed="true">All tools</button>
+      <button class="filter" data-category="Organize" aria-pressed="false">Organize</button>
+      <button class="filter" data-category="Convert" aria-pressed="false">Convert</button>
+      <button class="filter" data-category="Edit" aria-pressed="false">Edit</button>
+      <button class="filter" data-category="Security" aria-pressed="false">Security</button>
+      <button class="filter" data-category="Extract" aria-pressed="false">Extract</button>
+      <button class="filter" data-category="Optimize" aria-pressed="false">Optimize</button>
+      <button class="filter" data-category="Intelligence" aria-pressed="false">Intelligence</button>
+      <button class="filter" data-category="On Demand" aria-pressed="false">On demand</button>
+    </div>
+    <div id="grid"><p>Loading PDF tools…</p></div>
+    <p id="empty-state" hidden>No tools match that search. Try another name or category.</p>
+    <noscript><p>Enable JavaScript to use these local PDF tools.</p></noscript>  </main>
   <footer>
     PDFZero · No sign-in or tracking &nbsp; · &nbsp;
     <a href="PDFZero.zip">Source & licenses</a>
