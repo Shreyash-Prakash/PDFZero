@@ -1,66 +1,80 @@
 # PDFZero
 
-Seventeen browser-based PDF tools. Files are processed locally in Web Workers. The light or dark theme preference is stored in local storage. There are no upload endpoints, external fonts or analytics.
+<p align="center">
+  <img src="PDFZero-logo.svg" alt="PDFZero logo" width="220" />
+</p>
+
+<p align="center"><strong>Everyday PDF tools. Right on your device.</strong></p>
+
+PDFZero is a browser based toolkit for working with PDF files. Its implemented tools process selected documents locally in your browser, so the files you choose are not sent to a PDFZero upload service. The project includes a searchable, filterable catalog of 44 tools; 17 are currently available, and the rest are marked as coming soon.
+
+## Available tools
+
+| Category | Tools |
+| --- | --- |
+| Organize | Merge PDF, Split PDF, Organize PDF, Rotate PDF |
+| Convert | PDF to JPG, PDF to PNG, Images to PDF |
+| Edit | Sign PDF, Annotate PDF, Page numbers, Watermark PDF, Crop PDF |
+| Security | Protect PDF, Remove metadata |
+| Extract | Extract text, OCR scanned PDF |
+| Optimize | Compress PDF |
+
+Use the search field or category filters to find a tool. The remaining catalog entries are clearly labeled as coming soon and do not process files yet.
 
 ## Run locally
 
-Use Node 22+ and npm on Windows, macOS or Linux.
+Requirements: Node.js 22 or later and npm.
 
-    npm ci
-    npm run build
-    npm start
+```sh
+npm ci
+npm run build
+npm start
+```
 
-Open http://127.0.0.1:3000. Set PORT to change the development port. Rebuild after editing src/. For production, serve only dist/ using HTTPS with the application/wasm MIME type for .wasm files. The included Node server binds to loopback for development.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Set the `PORT` environment variable to use a different port. After editing files in `src/`, run `npm run build` again.
 
-## Tool order
+The included server binds to loopback for local development. For a public deployment, serve the complete `dist/` directory over HTTPS and configure `.wasm` files with the `application/wasm` MIME type. Deploying the full directory also preserves the static URLs for implemented tools.
 
-The home page ranks Merge, Compress, Split, PDF to JPG, PDF to PNG, and Images to PDF first. The remaining tools follow with rotate, organize, protect, sign, annotate, page numbers, watermark, OCR, extract text, crop, and metadata removal. This is a practical discovery order based on the frequently used tool groupings shown by [PDF24](https://tools.pdf24.org/en/all-tools) and the core tool sets emphasized by [iLovePDF](https://www.ilovepdf.com/). These sites do not publish per-tool usage counts, so treat the order as a qualitative estimate rather than measured usage data.
+## Privacy and offline use
 
-## Working with pages
+PDFZero has no document upload endpoint or analytics. Selected files are processed in browser workers on your device. Your browser stores only the theme and language preferences. The site host may log requests for application assets, and your browser may cache those assets.
 
-Select a PDF to load thumbnails. Each preview batch contains at most 12 pages. Use the arrows beside the page count to change batches. Click a thumbnail to exclude or restore it. In Organize, drag pages, use the touch handle or move them with the arrows. Enter a list such as 3, 1-2 for larger moves. Blank selects all pages in their original order. Reset restores all pages. In Merge, use Preview on a file row to inspect it.
+The app shell and its PDF engines are cached for offline use. Large engines are loaded on demand, so open each tool you need while online before relying on it offline. Browser storage eviction or clearing site data removes the cached app. Offline access depends on browser support and available storage.
 
-Compression preserves the text layer by default. High, Balanced and Smallest permit conversion to JPEG pages when optimization alone misses the requested size. Each preset sets a minimum JPEG quality of 85, 56 or 26 respectively. Flattening removes selectable text, interactive forms and links. A target size is never guaranteed. Check results before relying on them. Rewriting PDFs can invalidate signatures or affect links and forms. Use unlocked PDFs. Extract text requires a text layer.
+## File limits and behavior
 
-## Editing, OCR and cleanup
+- Up to 100 files and 100 MiB of combined input per job.
+- Up to 1,500 pages and 128 MiB of generated output per job.
+- Input images are limited to 40 megapixels. Page previews scale down to about 12 megapixels and 8,000 pixels per edge.
+- Multi-file jobs run sequentially and can create a ZIP. Merge PDF and Images to PDF combine inputs; Sign PDF and Annotate PDF work on one document at a time.
+- Compression targets are estimates. Flattening removes selectable text, interactive forms, and links.
+- Crop PDF changes visible page margins; hidden content remains in the document.
+- OCR currently recognizes printed English on the device. Review the output for recognition errors.
 
-Choose **View all** or search for a tool. Process locally creates a new file. **Preview result** displays unprotected PDF outputs up to 100 MiB before download.
+Complex documents and constrained devices can still require more memory than these limits suggest. Rewriting a PDF may affect digital signatures, links, or forms. Work with files you are authorized to edit and review generated documents before sharing them.
 
-- **Watermark PDF** adds centered horizontal or diagonal text with size, color and opacity controls. Use basic Latin or Latin-1 characters.
-- **Page numbers** supports six positions, three formats, a starting number, size and color. Numbers follow the specified page order.
-- **Crop PDF** sets visible margins as percentages. Hidden content remains in the file and can be recovered.
-- **Sign PDF** draws vector strokes on the page. A drawn mark provides no certificate or identity verification.
-- **Annotate PDF** creates PDF highlights, ink and note annotations. Use Undo or Clear page before processing. Added marks stay in memory until the file is replaced or the dialog closes. Save annotations in batches of up to 500.
-- **OCR scanned PDF** runs Tesseract on-device for printed English. Choose plain text or a searchable copy of the original with invisible words on selected pages. Select only scanned pages to avoid duplicate text layers. Review the results for recognition errors. The PDF search layer approximates punctuation and accented letters. The OCR engine and English data are served locally on demand.
-- **Remove metadata** clears the document Info dictionary and document and page XMP streams. Review comments, images, attachments, form values and visible content separately before sharing.
+## Checks
 
-## Resource limits
+Run the JavaScript checks with:
 
-Each job supports up to 100 files, 100 MiB total input, 1,500 pages and 128 MiB output. Individual input images are limited to 40 megapixels. Page rendering scales down to approximately 12 megapixels and 8,000 pixels per edge. ZIP exports accumulate page chunks locally. These limits reduce memory pressure but cannot cap the memory needed to decode a complex document. On constrained devices, use smaller files or export fewer pages at a time.
+```sh
+npm test
+```
 
-Progress reflects the current file, page or compression attempt. Loading and single-step operations may show an indeterminate bar. Cancel stops the job and keeps the selection. Closing the tool terminates workers and releases download and preview URLs. This does not securely erase memory or delete downloads. The host may log requests for app assets. Offline access is not guaranteed.
+The browser suite uses generated files and requires Python, Playwright, PyMuPDF, and Chromium:
 
-## Verify
+```sh
+python -m pip install playwright pymupdf
+python -m playwright install chromium
+python test.py
+```
 
-Run `npm test` for the page parser and job limits. To run the browser suite, start the app on port 3000 and use a separate Python environment.
+Set `CHROME` to an existing Chrome or Chromium executable to use it instead of installing Chromium. Run the offline, batch, route, and language checks with `python phase3_test.py` in the same Python environment.
 
-    python -m pip install playwright pymupdf
-    python -m playwright install chromium
-    python test.py
+## Languages and accessibility
 
-Set CHROME to an existing Chrome or Chromium executable to skip the browser installation. The tests use generated files.
+Tool names are available in English, Hindi, and Spanish. Detailed controls and processing messages are currently in English. The interface includes keyboard focus indicators, a skip link, reduced motion support, and responsive layouts. Drawing tools require pointer input.
 
 ## License
 
-AGPL-3.0 under LICENSE. MuPDF is provided under the AGPL. Keep the corresponding source available for network users, including changes when applicable. Review licensing before commercial distribution. Dependency versions and sources are pinned in package-lock.json. The build adapts the Tesseract.js Core module entry point and packages the English data from @tesseract.js-data/eng for local use. The build copies library notices into dist/ and the licenses/ folder in PDFZero.zip.
-## Offline app and batch jobs
-
-The app caches its page, scripts, styles and icons first. Large PDF and OCR engines are cached on demand when their tool is used, which makes the first visit much faster. Wait for the app files to finish caching before relying on offline access. Browser storage eviction or clearing site data removes offline availability. Install app appears when supported by the browser.
-
-Each tool has a static URL such as rotate.html. Deploy the full dist folder to preserve those URLs. Generated pages include tool titles and descriptions.
-
-Select multiple PDFs in supported tools to apply the same options sequentially and receive a ZIP. Sign and Annotate edit one document at a time. Merge and Images to PDF combine the selected inputs. Batch output is limited to 128 MiB.
-
-The language menu translates tool names into Hindi and Spanish. Detailed controls, help and processing messages currently use English. Keyboard focus indicators, a skip link and reduced-motion support are included. Drawing tools require pointer input.
-
-Run phase3_test.py in the same Python test environment for offline, batch, route and language checks.
+PDFZero is distributed under the GNU Affero General Public License v3.0; see [LICENSE](LICENSE). MuPDF is also provided under the AGPL. For network use, make the corresponding source available as required by the license. Review the licenses of bundled dependencies before redistribution or commercial distribution; their notices are included in the generated `dist/` directory and downloadable archive.
