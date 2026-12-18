@@ -20,8 +20,6 @@ export function setupProduct(tools){
  document.getElementById("privacy-close").setAttribute("aria-label",x.close)
  const query=document.getElementById("query");query.placeholder=x.search;query.setAttribute("aria-label",x.search)
  all=document.querySelectorAll("#grid .tool").length>6
- document.getElementById("more").textContent=all?x.fewer:x.all
- const q=query.value.trim();document.querySelector("#tools h2").textContent=q?x.results:all?x.allTools:x.popular
  for(const tool of tools){
   const i=translationOrder.indexOf(tool[0])
   const span=document.querySelector("#"+tool[0]+" span")

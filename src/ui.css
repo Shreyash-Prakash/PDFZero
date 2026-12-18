@@ -753,3 +753,28 @@ nav #language{width:auto;margin:0;padding:6px;font-size:13px}
 #offline{font-size:12px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:680px){header{flex-wrap:wrap;gap:12px}nav{flex-wrap:wrap}}
+
+/* Filterable tool catalog */
+main { padding: 30px 0 64px; }
+main > section { align-items: end; margin-bottom: 18px; }
+main h2 { margin: 2px 0 0; font-size: clamp(27px, 3vw, 38px); }
+.eyebrow { margin: 0; color: #68caff; font-size: 11px; font-weight: 750; letter-spacing: .16em; }
+#tool-count { color: var(--muted); font-size: 14px; padding-bottom: 7px; }
+.filters { display:flex; flex-wrap:wrap; gap:9px; margin: 18px 0 26px; }
+.filter { border:1px solid var(--stroke); border-radius:30px; padding:9px 17px; color:var(--muted); font-size:14px; transition:.18s; }
+.filter:hover { border-color:#35bfff; color:#fff; }
+.filter.active { color:#fff; background:#087cff; border-color:#087cff; box-shadow:0 4px 15px #007aff38; }
+#grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
+.tool { position:relative; align-items:flex-start; min-height:150px; padding:19px; gap:13px; border-radius:15px; background:linear-gradient(145deg,#141f30,#090f19 80%); }
+.tool .file { width:40px; height:49px; border-radius:7px; }
+.tool .file svg { width:25px; height:25px; }
+.tool span { font-size:16px; padding-top:1px; }
+.tool small { line-height:1.45; margin-top:6px; font-size:12px; color:#aabbd0; }
+.tool em { display:inline-block; margin-top:10px; color:#64c8ff; font-size:10px; font-style:normal; font-weight:650; letter-spacing:.08em; text-transform:uppercase; }
+.tool > svg { width:16px; margin-left:auto; flex:none; color:#8ca4bf; }
+#empty-state { color:var(--muted); padding:24px 0; }
+@media(max-width:1050px) { #grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:760px) { #grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:560px) { #grid { grid-template-columns:1fr; } .filters { gap:7px; } .filter { padding:8px 13px; font-size:13px; } .tool { min-height:120px; } }
+.tool.coming-soon { opacity:.72; }
+.tool.coming-soon em { color:#f2bd67; }

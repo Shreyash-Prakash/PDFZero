@@ -27,9 +27,15 @@ export const tools = [
   ["ocr", "OCR scanned PDF", "Recognize English text.", "scan-text"],
   ["text", "Extract text", "Save selectable text.", "text-select"],
   ["crop", "Crop PDF", "Trim visible page margins.", "crop"],
-  ["metadata", "Remove metadata", "Clear document properties.", "eraser"],
+  ["metadata", "Remove metadata", "Clear document properties.", "eraser"],  ["jpgpdf", "JPG to PDF", "Turn JPG photos into a PDF.", "image-plus"], ["pngpdf", "PNG to PDF", "Convert PNG images to PDF.", "image-plus"],
+  ["wordpdf", "Word to PDF", "Convert DOCX files to PDF.", "file-text"], ["excelpdf", "Excel to PDF", "Convert spreadsheets to PDF.", "sheet"], ["heic", "HEIC to PDF", "Convert iPhone photos to PDF.", "image"],
+  ["pdfword", "PDF to Word", "Export PDF documents to DOCX.", "file-text"], ["pdfexcel", "PDF to Excel", "Extract tables to spreadsheets.", "sheet"], ["pptx", "PDF to PowerPoint", "Turn PDF pages into slides.", "presentation"], ["markdown", "PDF to Markdown", "Extract structured Markdown text.", "code-xml"], ["extractimages", "Extract Images", "Save images embedded in a PDF.", "images"],
+  ["deletepages", "Delete Pages", "Remove selected pages from a PDF.", "file-minus-2"], ["compare", "Compare PDFs", "Find visual differences between files.", "git-compare"], ["imagecompress", "Image Compressor", "Reduce JPG, PNG, and WebP size.", "image-down"], ["imageresize", "Image Resizer", "Resize images to exact dimensions.", "scan"],
+  ["fillforms", "Fill PDF Forms", "Fill interactive PDF form fields.", "list-checks"], ["formcreator", "Form Creator", "Add fillable fields to a PDF.", "square-pen"], ["headerfooter", "Header & Footer", "Add text to every page.", "panel-top"],
+  ["unlock", "Unlock PDF", "Remove a password you know.", "lock-open"], ["redact", "Redact PDF", "Permanently cover sensitive details.", "scan-eye"], ["flatten", "Flatten PDF", "Flatten forms and annotations.", "layers-2"], ["bates", "Bates Numbering", "Add sequential legal page numbers.", "badge"],
+  ["chat", "Chat with PDF", "Ask questions about a document.", "messages-square"], ["translate", "Translate PDF", "Translate document text.", "languages"], ["reader", "PDF Reader", "Read PDFs with page navigation.", "book-open"], ["passport", "Passport Photo", "Make passport and visa photos.", "contact-round"], ["qr", "QR Generator", "Create QR codes for links and Wi-Fi.", "qr-code"], ["repair", "Repair PDF", "Recover damaged PDF documents.", "file-warning"],
 ];
-let all = false,
+let category = "All tools",
   worker,
   url,
   files = [],
@@ -62,35 +68,35 @@ const size = (n) =>
     : n < 1024 ** 2
       ? (n / 1024).toFixed(1) + " KB"
       : (n / 1024 ** 2).toFixed(1) + " MiB";
+const categoryFor = {
+  merge:"Organize",compress:"Optimize",split:"Organize",jpg:"Convert",png:"Convert",images:"Convert",rotate:"Organize",organize:"Organize",protect:"Security",sign:"Edit",annotate:"Edit",number:"Edit",watermark:"Edit",ocr:"Optimize",text:"Extract",crop:"Edit",metadata:"Security",
+  jpgpdf:"Convert",pngpdf:"Convert",wordpdf:"Convert",excelpdf:"Convert",heic:"Convert",pdfword:"Convert",pdfexcel:"Convert",pptx:"Convert",markdown:"Convert",extractimages:"Extract",deletepages:"Organize",compare:"Organize",imagecompress:"Optimize",imageresize:"Optimize",fillforms:"Edit",formcreator:"Edit",headerfooter:"Edit",unlock:"Security",redact:"Security",flatten:"Security",bates:"Security",chat:"Intelligence",translate:"Intelligence",reader:"Intelligence",passport:"On Demand",qr:"On Demand",repair:"On Demand"
+};
+const implemented = new Set(["merge","compress","split","jpg","png","images","rotate","organize","protect","sign","annotate","number","watermark","ocr","text","crop","metadata"]);
 function show() {
   const q = $("#query").value.trim().toLowerCase();
-  const list = tools.filter((t) => t.join(" ").toLowerCase().includes(q));
-  $("h2").textContent = q
-    ? "Search results"
-    : all
-      ? "All tools"
-      : "Popular tools";
-  $("#more").hidden = !!q;
-  $("#more").textContent = all ? "Show fewer ↑" : "View all →";
-  $("#grid").innerHTML =
-    list
-      .slice(0, q || all ? tools.length : 6)
-      .map(
-        ([id, title, desc, icon]) =>
-          `<button class=tool id="${id}"><b class=file><i data-lucide="${icon}"></i></b><span>${title}<small>${desc}</small></span><i data-lucide=arrow-right></i></button>`,
-      )
-      .join("") || "<p>No matches. Try “split” or “image”.</p>";
+  const list = tools.filter((t) => (category === "All tools" || categoryFor[t[0]] === category) && t.join(" ").toLowerCase().includes(q));
+  $("#tool-count").textContent = `${list.length} ${list.length === 1 ? "tool" : "tools"}`;
+  $("#grid").innerHTML = list.map(([id,title,desc,icon]) =>
+    `<button class="tool ${implemented.has(id) ? "" : "coming-soon"}" id="${id}" aria-label="${title}${implemented.has(id) ? "" : " (coming soon)"}"><b class="file"><i data-lucide="${icon}"></i></b><span>${title}<small>${desc}</small><em>${implemented.has(id) ? categoryFor[id] : "Coming soon"}</em></span><i data-lucide="${implemented.has(id) ? "arrow-up-right" : "clock-3"}"></i></button>`
+  ).join("");
+  $("#empty-state").hidden = list.length > 0;
   if(window.lucide)lucide.createIcons();
 }
 show();
-window.addEventListener("load",()=>{if(window.lucide)lucide.createIcons()},{once:true});
-$("#more").onclick = () => {
-  all = !all;
+document.querySelectorAll(".filter").forEach((button) => button.onclick = () => {
+  category = button.dataset.category;
+  document.querySelectorAll(".filter").forEach((item) => {
+    const selected = item === button;
+    item.classList.toggle("active", selected);
+    item.setAttribute("aria-pressed", String(selected));
+  });
   show();
-};
+});window.addEventListener("load",()=>{if(window.lucide)lucide.createIcons()},{once:true});
 $("nav a").onclick = () => {
   $("#query").value = "";
-  all = true;
+  category = "All tools";
+  document.querySelectorAll(".filter").forEach((item) => { const selected = item.dataset.category === category; item.classList.toggle("active", selected); item.setAttribute("aria-pressed", String(selected)); });
   show();
 };
 $("#query").oninput = show;
@@ -129,6 +135,12 @@ $("#close").onclick = () => modal.close();
 $("#grid").onclick = (e) => {
   const id = e.target.closest("button")?.id;
   if (!id) return;
+  if (!implemented.has(id)) {
+    const tool = tools.find((item) => item[0] === id);
+    body.innerHTML = `<h2 id="dialog-title">${tool[1]}</h2><p>This tool is in the PDFZero catalog and will be added in a future update. It does not process files yet.</p>`;
+    modal.showModal();
+    return;
+  }
   history.replaceState(null,"",id+".html");
   const multiple = ["merge","images"].includes(id),
     images = id === "images",
