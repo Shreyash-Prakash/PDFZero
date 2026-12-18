@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as p:
  t.set_default_timeout(10000)
  req=[]
  t.on('request',lambda r:req.append((r.method,r.url)))
- t.goto('http://127.0.0.1:3000')
+ t.goto(os.getenv('BASE_URL','http://127.0.0.1:3000'))
  t.set_viewport_size({"width":390,"height":844})
  assert t.evaluate("document.body.scrollWidth")<=390
  t.set_viewport_size({"width":1366,"height":768})
@@ -195,4 +195,4 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as p:
  print('Theme, drag, selection, invalid replacement, text preservation, pagination, mobile dialog, cancel and retry passed')
  assert not errors,errors
  print(len(req),"local requests")
- assert all(m=='GET' and u.startswith(('http://127.0.0.1:3000/','blob:http://127.0.0.1:3000/')) for m,u in req)
+ assert all(m=='GET' and u.startswith((os.getenv('BASE_URL','http://127.0.0.1:3000')+'/', 'blob:'+os.getenv('BASE_URL','http://127.0.0.1:3000')+'/')) for m,u in req)

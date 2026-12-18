@@ -131,7 +131,8 @@ $("#grid").onclick = (e) => {
   if (!id) return;
   history.replaceState(null,"",id+".html");
   const multiple = ["merge","images"].includes(id),
-    images = id === "images";
+    images = id === "images",
+    batchAllowed = !["merge", "images", "sign", "annotate"].includes(id);
   const settings = {
     merge:
       "Arrange files with the arrows. Forms, links and signatures may change.",
@@ -147,7 +148,7 @@ $("#grid").onclick = (e) => {
     text: "Requires a text layer. Scanned pages are skipped.",
     split: "Each selected page becomes a separate PDF.",
   };
-  body.innerHTML = `<h2 id=dialog-title>${tools.find((t) => t[0] === id)[1]}</h2><small>Local processing · Up to 100 MiB and 1,500 pages</small><form><fieldset><label class=drop tabindex=0 role=button>Choose ${images ? "JPG or PNG" : multiple ? "PDFs" : "a PDF"} or drop here<input hidden type=file accept="${images ? "image/jpeg,image/png" : "application/pdf"}" ${multiple ? "multiple" : ""}></label><div id=list></div><div class="options">${settingsFor(id) || settings[id] || ""}</div>${["merge","images"].includes(id) || ["compress", "protect", "metadata", "sign", "annotate"].includes(id) ? "" : '<label>Pages<input id=spec placeholder="All pages or e.g. 3, 1-2"></label>'}<div id=preview hidden></div></fieldset><div class=actions><button class=cta id=run>Process locally</button><div id=busy hidden><progress aria-label="Processing progress" max=1></progress><button type=button id=cancel>Cancel</button></div><output aria-live=polite></output></div></form>`;
+  body.innerHTML = `<h2 id=dialog-title>${tools.find((t) => t[0] === id)[1]}</h2><small>Local processing · Up to 100 MiB and 1,500 pages</small><form><fieldset><label class=drop tabindex=0 role=button>Choose ${images ? "JPG or PNG" : multiple ? "PDFs" : "a PDF"} or drop here<input hidden type=file accept="${images ? "image/jpeg,image/png" : "application/pdf"}" ${multiple || batchAllowed ? "multiple" : ""}></label><div id=list></div><div class="options">${settingsFor(id) || settings[id] || ""}</div>${["merge","images"].includes(id) || ["compress", "protect", "metadata", "sign", "annotate"].includes(id) ? "" : '<label>Pages<input id=spec placeholder="All pages or e.g. 3, 1-2"></label>'}<div id=preview hidden></div></fieldset><div class=actions><button class=cta id=run>Process locally</button><div id=busy hidden><progress aria-label="Processing progress" max=1></progress><button type=button id=cancel>Cancel</button></div><output aria-live=polite></output></div></form>`;
   modal.showModal();
   const out = $("output"),
     drop = $(".drop"),
@@ -225,7 +226,7 @@ $("#grid").onclick = (e) => {
     if (!incoming.length) return;
     const next = multiple ? files.concat(incoming) : incoming;
     try {
-      if (!multiple && next.length > 1)
+      if (!multiple && !batchAllowed && next.length > 1)
         throw Error("Choose one file at a time.");
       validate(next, images);
       files = next;
