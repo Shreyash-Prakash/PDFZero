@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 import pymupdf as fitz
 import tempfile, pathlib, zipfile, io, os
 with tempfile.TemporaryDirectory() as folder,sync_playwright() as p:
@@ -21,6 +21,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as p:
  req=[]
  t.on('request',lambda r:req.append((r.method,r.url)))
  t.goto(os.getenv('BASE_URL','http://127.0.0.1:3000'))
+ t.locator('.tool').first.wait_for(timeout=30000)
  t.set_viewport_size({"width":390,"height":844})
  assert t.evaluate("document.body.scrollWidth")<=390
  t.set_viewport_size({"width":1366,"height":768})
@@ -143,7 +144,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as p:
   t.click('#close')
  t.click('#theme')
  t.reload()
- assert t.locator('html').get_attribute('data-theme')=='light'
+ expect(t.locator("html")).to_have_attribute("data-theme", "light")
  t.click('#more')
  t.click('#organize')
  t.set_input_files('[type=file]',root/'demo.pdf')
