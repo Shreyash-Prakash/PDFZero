@@ -9,7 +9,9 @@ import {
 } from "node:fs";
 import { zipSync } from "fflate";
 mkdirSync("dist", { recursive: true });
+copyFileSync("PDFZero-logo.svg", "dist/PDFZero-logo.svg");
 const source = {};
+source["PDFZero-logo.svg"] = readFileSync("PDFZero-logo.svg");
 for (const name of [
   "build.js",
   "server.js",
@@ -74,7 +76,7 @@ for(const id of ids)writeFileSync("dist/"+id+".html",html.replace("<title>PDFZer
 writeFileSync("dist/manifest.webmanifest",JSON.stringify({name:"PDFZero",short_name:"PDFZero",start_url:"./",scope:"./",display:"standalone",background_color:"#02050a",theme_color:"#02050a",icons:[{src:"icon.svg",sizes:"any",type:"image/svg+xml",purpose:"any"}]}))
 writeFileSync("dist/icon.svg",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#0067e9"/><text x="96" y="140" text-anchor="middle" fill="white" font-size="135" font-family="sans-serif">0</text></svg>')
 writeFileSync("dist/PDFZero.zip", zipSync(source));
-const assets=["index.html","ui.css","startup.js","app.js","product.js","shared.js","preview.js","editing.js","lucide.min.js","font.woff2","manifest.webmanifest","icon.svg","engine.js","pdf-edits.js","mupdf.js","mupdf-wasm.js","mupdf-wasm.wasm","zip.js","ocr.js","ocr-core.js","tesseract-core-lstm.wasm","english.zip",...ids.map(id=>id+".html")]
+const assets=["index.html","PDFZero-logo.svg","ui.css","startup.js","app.js","product.js","shared.js","preview.js","editing.js","lucide.min.js","font.woff2","manifest.webmanifest","icon.svg","engine.js","pdf-edits.js","mupdf.js","mupdf-wasm.js","mupdf-wasm.wasm","zip.js","ocr.js","ocr-core.js","tesseract-core-lstm.wasm","english.zip",...ids.map(id=>id+".html")]
 const version=createHash("sha256").update(assets.map(n=>readFileSync("dist/"+n)).reduce((a,b)=>Buffer.concat([a,b]),Buffer.alloc(0))).digest("hex").slice(0,12)
 writeFileSync("dist/sw.js",`
 const cacheName="pdfzero-${version}";
