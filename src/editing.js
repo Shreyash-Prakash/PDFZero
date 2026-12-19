@@ -35,6 +35,10 @@ export function settingsFor(id) {
       return "Draw your signature directly on the page. This adds a visible mark without a digital certificate.";
     case "annotate":
       return "Drag to highlight or draw. For a note, enter text and tap its location. Notes open in PDF readers that support comments.";
+    case "headerfooter":
+      return `<label>Header<input name=header maxlength=100 placeholder="Optional"></label><label>Footer<input name=footer maxlength=100 placeholder="Optional"></label>${color("#17233b")}`;
+    case "bates":
+      return `<label>Prefix<input name=prefix maxlength=20 value="PDF-" required></label>${numeric("start", "Start at", 1, 0, 999999999)}${numeric("digits", "Digits", 6, 1, 12)}${color("#17233b")}`;
   }
 }
 export function readOptions(id, editor) {
@@ -46,8 +50,7 @@ export function readOptions(id, editor) {
   }
   const options = {};
   for (const input of document.querySelectorAll(".options [name]"))
-    options[input.name] =
-      input.type === "number" ? input.valueAsNumber : input.value.trim();
+    options[input.name] = input.type === "checkbox" ? input.checked : input.type === "number" ? input.valueAsNumber : input.value.trim();
   if (id === "watermark" && !/^[ -~\u00a0-\u00ff]+$/.test(options.label))
     return {
       error:

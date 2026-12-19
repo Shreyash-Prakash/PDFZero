@@ -230,6 +230,19 @@ export function editPDF(doc, id, selected, o, progress) {
         o.color,
       );
       layer.finish();
+    } else if (id === "headerfooter" || id === "bates") {
+      const layer = overlay(doc, page);
+      const size = Math.min(o.size || 10, w * 0.08, h * 0.1);
+      const margin = Math.min(24, w * 0.06, h * 0.06);
+      if (id === "headerfooter") {
+        if (o.header) layer.text(o.header, x + w / 2, y + margin + size, size, "center", 0, o.color);
+        if (o.footer) layer.text(o.footer, x + w / 2, Y - margin, size, "center", 0, o.color);
+      } else {
+        const digits = Math.max(1, Math.min(12, o.digits || 6));
+        const value = o.prefix + String(o.start + index).padStart(digits, "0");
+        layer.text(value, X - margin, Y - margin, size, "right", 0, o.color);
+      }
+      layer.finish();
     }
     page.destroy();
   }
@@ -239,5 +252,7 @@ export function editPDF(doc, id, selected, o, progress) {
     watermark: "watermarked",
     crop: "cropped",
     number: "numbered",
+    headerfooter: "headerfooter",
+    bates: "bates",
   }[id];
 }

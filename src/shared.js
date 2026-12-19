@@ -4,7 +4,7 @@ export const MiB = 1024 ** 2,
 export function validate(files, images = false) {
   if (!files.length) throw Error("Select a file first.");
   if (files.length > 100) throw Error("Choose up to 100 files at once.");
-  if (files.some((f) => !(images ? /\.(png|jpe?g)$/i : /\.pdf$/i).test(f.name)))
+  if (files.some((f) => !(images ? (images === "pdf-images" ? /\.(png|jpe?g)$/i : /\.(png|jpe?g|webp)$/i) : /\.pdf$/i).test(f.name)))
     throw Error("Unsupported file type.");
   if (files.some((f) => !f.size))
     throw Error("Empty file. Choose another file.");
