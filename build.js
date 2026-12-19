@@ -18,6 +18,9 @@ for (const name of [
   "build.sh",
   "package.json",
   "package-lock.json",
+  "security-headers.js",
+  "vercel.json",
+  ".github/dependabot.yml",
   "README.md",
   "LICENSE",
   "test.py",
@@ -71,7 +74,7 @@ for (const lib of [
 }
 
 const html=readFileSync("dist/index.html","utf8")
-const ids=["merge","split","compress","jpg","images","text","png","rotate","organize","protect","watermark","number","crop","sign","annotate","ocr","metadata"]
+const ids=["merge","split","compress","jpg","images","text","png","rotate","organize","protect","watermark","number","crop","sign","annotate","ocr","metadata","jpgpdf","pngpdf","pdfword","markdown","extractimages","deletepages","compare","imagecompress","imageresize","fillforms","headerfooter","unlock","redact","flatten","bates","reader","repair"]
 for(const id of ids)writeFileSync("dist/"+id+".html",html.replace("<title>PDFZero",'<title>'+id[0].toUpperCase()+id.slice(1)+' PDF tools | PDFZero').replace('<meta charset="utf-8" />','<meta charset="utf-8" /><meta name="description" content="Use PDFZero '+id+' tools locally in your browser. Your documents stay on your device.">'))
 writeFileSync("dist/manifest.webmanifest",JSON.stringify({name:"PDFZero",short_name:"PDFZero",start_url:"./",scope:"./",display:"standalone",background_color:"#02050a",theme_color:"#02050a",icons:[{src:"icon.svg",sizes:"any",type:"image/svg+xml",purpose:"any"}]}))
 writeFileSync("dist/icon.svg",'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#0067e9"/><text x="96" y="140" text-anchor="middle" fill="white" font-size="135" font-family="sans-serif">0</text></svg>')

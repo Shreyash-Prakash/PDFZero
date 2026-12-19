@@ -29,14 +29,15 @@ export const tools = [
   ["crop", "Crop PDF", "Trim visible page margins.", "crop"],
   ["metadata", "Remove metadata", "Clear document properties.", "eraser"],  ["jpgpdf", "JPG to PDF", "Turn JPG photos into a PDF.", "image-plus"], ["pngpdf", "PNG to PDF", "Convert PNG images to PDF.", "image-plus"],
   ["wordpdf", "Word to PDF", "Convert DOCX files to PDF.", "file-text"], ["excelpdf", "Excel to PDF", "Convert spreadsheets to PDF.", "sheet"], ["heic", "HEIC to PDF", "Convert iPhone photos to PDF.", "image"],
-  ["pdfword", "PDF to Word", "Export PDF documents to DOCX.", "file-text"], ["pdfexcel", "PDF to Excel", "Extract tables to spreadsheets.", "sheet"], ["pptx", "PDF to PowerPoint", "Turn PDF pages into slides.", "presentation"], ["markdown", "PDF to Markdown", "Extract structured Markdown text.", "code-xml"], ["extractimages", "Extract Images", "Save images embedded in a PDF.", "images"],
-  ["deletepages", "Delete Pages", "Remove selected pages from a PDF.", "file-minus-2"], ["compare", "Compare PDFs", "Find visual differences between files.", "git-compare"], ["imagecompress", "Image Compressor", "Reduce JPG, PNG, and WebP size.", "image-down"], ["imageresize", "Image Resizer", "Resize images to exact dimensions.", "scan"],
-  ["fillforms", "Fill PDF Forms", "Fill interactive PDF form fields.", "list-checks"], ["formcreator", "Form Creator", "Add fillable fields to a PDF.", "square-pen"], ["headerfooter", "Header & Footer", "Add text to every page.", "panel-top"],
-  ["unlock", "Unlock PDF", "Remove a password you know.", "lock-open"], ["redact", "Redact PDF", "Permanently cover sensitive details.", "scan-eye"], ["flatten", "Flatten PDF", "Flatten forms and annotations.", "layers-2"], ["bates", "Bates Numbering", "Add sequential legal page numbers.", "badge"],
-  ["chat", "Chat with PDF", "Ask questions about a document.", "messages-square"], ["translate", "Translate PDF", "Translate document text.", "languages"], ["reader", "PDF Reader", "Read PDFs with page navigation.", "book-open"], ["passport", "Passport Photo", "Make passport and visa photos.", "contact-round"], ["qr", "QR Generator", "Create QR codes for links and Wi-Fi.", "qr-code"], ["repair", "Repair PDF", "Recover damaged PDF documents.", "file-warning"],
+  ["pdfword", "PDF to Word", "Export selectable text to DOCX.", "file-text"], ["pdfexcel", "PDF to Excel", "Extract tables to spreadsheets.", "sheet"], ["pptx", "PDF to PowerPoint", "Turn PDF pages into slides.", "presentation"], ["markdown", "PDF to Markdown", "Extract text with page headings.", "code-xml"], ["extractimages", "Extract Images", "Save images embedded in a PDF.", "images"],
+  ["deletepages", "Delete Pages", "Remove selected pages from a PDF.", "file-minus-2"], ["compare", "Compare PDFs", "Compare selectable text page by page.", "git-compare"], ["imagecompress", "Image Compressor", "Reduce JPG, PNG, and WebP size.", "image-down"], ["imageresize", "Image Resizer", "Resize images to exact dimensions.", "scan"],
+  ["fillforms", "Fill PDF Forms", "Fill supported text and choice fields.", "list-checks"], ["formcreator", "Form Creator", "Add fillable fields to a PDF.", "square-pen"], ["headerfooter", "Header & Footer", "Add text to every page.", "panel-top"],
+  ["unlock", "Unlock PDF", "Remove a password you know.", "lock-open"], ["redact", "Redact PDF", "Permanently remove matching selectable text.", "scan-eye"], ["flatten", "Flatten PDF", "Flatten forms and annotations.", "layers-2"], ["bates", "Bates Numbering", "Add sequential legal page numbers.", "badge"],
+  ["chat", "Chat with PDF", "Ask questions about a document.", "messages-square"], ["translate", "Translate PDF", "Translate document text.", "languages"], ["reader", "PDF Reader", "Read PDFs with page navigation.", "book-open"], ["passport", "Passport Photo", "Make passport and visa photos.", "contact-round"], ["qr", "QR Generator", "Create QR codes for links and Wi-Fi.", "qr-code"], ["repair", "Repair PDF", "Rebuild and clean readable PDFs.", "file-warning"],
 ];
 let category = "All tools",
   worker,
+  fieldWorker,
   url,
   files = [],
   preview;
@@ -72,7 +73,7 @@ const categoryFor = {
   merge:"Organize",compress:"Optimize",split:"Organize",jpg:"Convert",png:"Convert",images:"Convert",rotate:"Organize",organize:"Organize",protect:"Security",sign:"Edit",annotate:"Edit",number:"Edit",watermark:"Edit",ocr:"Optimize",text:"Extract",crop:"Edit",metadata:"Security",
   jpgpdf:"Convert",pngpdf:"Convert",wordpdf:"Convert",excelpdf:"Convert",heic:"Convert",pdfword:"Convert",pdfexcel:"Convert",pptx:"Convert",markdown:"Convert",extractimages:"Extract",deletepages:"Organize",compare:"Organize",imagecompress:"Optimize",imageresize:"Optimize",fillforms:"Edit",formcreator:"Edit",headerfooter:"Edit",unlock:"Security",redact:"Security",flatten:"Security",bates:"Security",chat:"Intelligence",translate:"Intelligence",reader:"Intelligence",passport:"On Demand",qr:"On Demand",repair:"On Demand"
 };
-const implemented = new Set(["merge","compress","split","jpg","png","images","rotate","organize","protect","sign","annotate","number","watermark","ocr","text","crop","metadata"]);
+const implemented = new Set(["merge","compress","split","jpg","png","images","rotate","organize","protect","sign","annotate","number","watermark","ocr","text","crop","metadata","deletepages","headerfooter","bates","unlock","flatten","jpgpdf","pngpdf","markdown","reader","imagecompress","imageresize","compare","extractimages","fillforms","redact","repair","pdfword"]);
 function show() {
   const q = $("#query").value.trim().toLowerCase();
   const list = tools.filter((t) => (category === "All tools" || categoryFor[t[0]] === category) && t.join(" ").toLowerCase().includes(q));
@@ -114,6 +115,8 @@ $("#privacy-close").onclick=()=>privacyDialog.close();
 function clear() {
   worker?.terminate();
   worker = null;
+  fieldWorker?.terminate();
+  fieldWorker = null;
   if (url) URL.revokeObjectURL(url);
   url = null;
   if ($("output")) {
@@ -142,9 +145,27 @@ $("#grid").onclick = (e) => {
     return;
   }
   history.replaceState(null,"",id+".html");
-  const multiple = ["merge","images"].includes(id),
-    images = id === "images",
-    batchAllowed = !["merge", "images", "sign", "annotate"].includes(id);
+  if (id === "reader") {
+    history.replaceState(null, "", "reader.html");
+    body.innerHTML = `<h2 id="dialog-title">PDF Reader</h2><small>Local processing · Your file stays on this device</small><form><fieldset><label class=drop tabindex=0 role=button>Choose a PDF<input hidden type=file accept="application/pdf"></label><div id=list></div><div id=preview hidden></div></fieldset><output aria-live=polite></output></form>`;
+    modal.showModal();
+    const picker = $("input[type=file]");
+    const drop = $(".drop");
+    const openFile = (items) => {
+      try { validate(Array.from(items)); files = [items[0]]; $("#list").textContent = files[0].name; preview = createPreview($("#preview"), files[0], null, false, clear); }
+      catch (err) { $("output").textContent = err.message; }
+    };
+    picker.onchange = () => { openFile(picker.files); picker.value = ""; };
+    drop.onkeydown = (e) => { if (["Enter", " "].includes(e.key)) { e.preventDefault(); picker.click(); } };
+    drop.ondragover = (e) => e.preventDefault();
+    drop.ondrop = (e) => { e.preventDefault(); openFile(e.dataTransfer.files); };
+    return;
+  }
+  const imageTools = ["images", "jpgpdf", "pngpdf"];
+  const imageOptimizers = ["imagecompress", "imageresize"];
+  const multiple = ["merge", ...imageTools, "compare"].includes(id),
+    images = imageTools.includes(id) || imageOptimizers.includes(id),
+    batchAllowed = !["merge", "images", "jpgpdf", "pngpdf", "compare", "sign", "annotate"].includes(id);
   const settings = {
     merge:
       "Arrange files with the arrows. Forms, links and signatures may change.",
@@ -157,16 +178,31 @@ $("#grid").onclick = (e) => {
       "<label>Clockwise rotation<select id=angle><option value=90>90°</option><option value=180>180°</option><option value=270>270°</option></select></label>",
     organize:
       "List pages to keep in the desired order. Omitted pages are deleted.",
+    deletepages: "Select the pages to keep; all other pages are removed.",
+    unlock: "Enter a password you know to remove encryption. This cannot recover a forgotten password.",
+    flatten: "Selected pages become images. Searchable text and interactive fields on those pages are removed.",
     text: "Requires a text layer. Scanned pages are skipped.",
     split: "Each selected page becomes a separate PDF.",
+    compare: "Select two PDFs. This checks selectable text page by page; image-only differences are not detected.",
+    imagecompress: "Output is JPEG to reduce file size. Transparent areas become white.",
+    imageresize: "Set exact pixel dimensions. The image is stretched to fit.",
+    extractimages: "Embedded page images are exported as PNG files. Decorative vectors and logos made from text are not images.",
+    fillforms: "Fill text boxes and choice fields. Buttons, signatures and JavaScript form logic are not supported yet.",
+    redact: "Searches selectable text only. Scanned pages need OCR first. Review the output carefully; this permanently removes matching text and may affect images underneath.",
+    repair: "Attempts to rebuild a readable PDF and save a clean copy. Severely damaged or unreadable files may not be recoverable.",
   };
-  body.innerHTML = `<h2 id=dialog-title>${tools.find((t) => t[0] === id)[1]}</h2><small>Local processing · Up to 100 MiB and 1,500 pages</small><form><fieldset><label class=drop tabindex=0 role=button>Choose ${images ? "JPG or PNG" : multiple ? "PDFs" : "a PDF"} or drop here<input hidden type=file accept="${images ? "image/jpeg,image/png" : "application/pdf"}" ${multiple || batchAllowed ? "multiple" : ""}></label><div id=list></div><div class="options">${settingsFor(id) || settings[id] || ""}</div>${["merge","images"].includes(id) || ["compress", "protect", "metadata", "sign", "annotate"].includes(id) ? "" : '<label>Pages<input id=spec placeholder="All pages or e.g. 3, 1-2"></label>'}<div id=preview hidden></div></fieldset><div class=actions><button class=cta id=run>Process locally</button><div id=busy hidden><progress aria-label="Processing progress" max=1></progress><button type=button id=cancel>Cancel</button></div><output aria-live=polite></output></div></form>`;
+  if (id === "imagecompress") settings.imagecompress = '<label>JPEG quality<select name=quality><option value=80>Balanced · 80%</option><option value=65>Smaller · 65%</option><option value=45>Smallest · 45%</option></select></label>';
+  if (id === "imageresize") settings.imageresize = '<div class=fields><label>Width (px)<input name=width type=number min=1 max=12000 value=1200 required></label><label>Height (px)<input name=height type=number min=1 max=12000 value=1200 required></label></div>';
+  if (id === "fillforms") settings.fillforms = '<span id=formStatus role=status>Choose a PDF to inspect its form fields.</span><div id=formFields></div>';
+  if (id === "redact") settings.redact = '<label>Exact text to redact<input name=redact maxlength=200 required></label>' + settings.redact;
+  body.innerHTML = `<h2 id=dialog-title>${tools.find((t) => t[0] === id)[1]}</h2><small>Local processing · Up to 100 MiB and 1,500 pages</small><form><fieldset><label class=drop tabindex=0 role=button>Choose ${images ? imageOptimizers.includes(id) ? "JPG, PNG or WebP" : "JPG or PNG" : multiple ? id === "compare" ? "two PDFs" : "PDFs" : "a PDF"} or drop here<input hidden type=file accept="${imageTools.includes(id) ? "image/jpeg,image/png" : imageOptimizers.includes(id) ? "image/jpeg,image/png,image/webp" : "application/pdf"}" ${multiple || batchAllowed ? "multiple" : ""}></label><div id=list></div><div class="options">${settingsFor(id) || settings[id] || ""}</div>${["merge","images","jpgpdf","pngpdf","imagecompress","imageresize"].includes(id) || ["compress", "protect", "metadata", "sign", "annotate","compare","fillforms"].includes(id) ? "" : '<label>Pages<input id=spec placeholder="All pages or e.g. 3, 1-2"></label>'}<div id=preview hidden></div></fieldset><div class=actions><button class=cta id=run>Process locally</button><div id=busy hidden><progress aria-label="Processing progress" max=1></progress><button type=button id=cancel>Cancel</button></div><output aria-live=polite></output></div></form>`;
   modal.showModal();
   const out = $("output"),
     drop = $(".drop"),
     picker = $("input[type=file]");
 
   const spec = $("#spec");
+  if (id === "unlock") { const label=document.createElement("label"); label.textContent="Known password"; const input=document.createElement("input"); input.id="unlock-password"; input.type="password"; input.autocomplete="current-password"; input.required=true; label.append(input); document.querySelector(".options").append(label); }
   if (id === "compress") {
     const quality = $("#quality");
     quality.onchange = () =>
@@ -214,7 +250,7 @@ $("#grid").onclick = (e) => {
       }
       $("#list").append(row);
     });
-    if (files.length && !images) showPreview(0);
+    if (files.length && !images && id !== "compare") showPreview(0);
   }
 
   function showPreview(i) {
@@ -232,17 +268,48 @@ $("#grid").onclick = (e) => {
     );
     if (id === "merge") $("#preview strong").textContent = "File " + (i + 1);
   }
+  function loadFormFields(file) {
+    fieldWorker?.terminate();
+    const task = (fieldWorker = new Worker("engine.js", { type: "module" }));
+    const status = $("#formStatus"), fieldsRoot = $("#formFields");
+    task.onerror = () => { if (fieldWorker === task) { task.terminate(); fieldWorker = null; status.textContent = "Unable to inspect PDF form fields."; } };
+    task.onmessage = ({ data }) => {
+      if (task !== fieldWorker) return;
+      if (data.ready) { task.postMessage({ files: [file], id: "fields" }); return; }
+      if (data.error) { status.textContent = data.error; task.terminate(); fieldWorker = null; return; }
+      if (!data.fields) return;
+      task.terminate(); fieldWorker = null;
+      fieldsRoot.replaceChildren();
+      if (!data.fields.length) { status.textContent = "No supported text, choice or checkbox fields were found."; return; }
+      status.textContent = data.fields.length + " supported fields found.";
+      for (const field of data.fields) {
+        const label = document.createElement("label"); label.textContent = field.label;
+        let input;
+        if (field.type === "choice") {
+          input = document.createElement("select");
+          for (const value of field.options) { const option = document.createElement("option"); option.value = option.textContent = value; input.append(option); }
+          input.value = field.value;
+        } else {
+          input = document.createElement("input"); input.type = field.type === "checkbox" ? "checkbox" : "text";
+          if (input.type === "checkbox") input.checked = field.value; else input.value = field.value || "";
+        }
+        input.name = "field:" + field.name; label.append(input); fieldsRoot.append(label);
+      }
+    };
+  }
   function add(items) {
     if (worker) return;
     const incoming = Array.from(items);
     if (!incoming.length) return;
     const next = multiple ? files.concat(incoming) : incoming;
     try {
+      if (id === "compare" && next.length > 2) throw Error("Choose exactly two PDFs.");
       if (!multiple && !batchAllowed && next.length > 1)
         throw Error("Choose one file at a time.");
-      validate(next, images);
+      validate(next, imageTools.includes(id) ? "pdf-images" : images);
       files = next;
       draw();
+      if (id === "fillforms") loadFormFields(files[0]);
     } catch (err) {
       if (!["merge","images"].includes(id)) {
         files = [];
@@ -288,7 +355,9 @@ $("#grid").onclick = (e) => {
         id === "merge" ? "Select at least two PDFs." : "Select a file first.";
       return;
     }
+    if (id === "compare" && files.length !== 2) { out.textContent = "Select exactly two PDFs to compare."; return; }
     const options = readOptions(id, preview);
+    if (id === "unlock") options.password = $("#unlock-password").value;
     if (options.error) {
       out.textContent = options.error;
       return;
@@ -301,7 +370,7 @@ $("#grid").onclick = (e) => {
     bar.removeAttribute("value");
     out.textContent = "Loading local PDF engine…";
     let jobIndex=0;
-    const batch=!["merge","images"].includes(id)&&files.length>1;
+    const batch=!["merge","images","compare"].includes(id)&&files.length>1;
     const results={};
     let batchBytes=0;
     const task = (worker = new Worker("engine.js", { type: "module" }));

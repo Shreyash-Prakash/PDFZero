@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
+import { securityHeaders } from "./security-headers.js";
 const types = {
   ".webmanifest":"application/manifest+json",
   ".svg":"image/svg+xml",
@@ -18,14 +19,14 @@ createServer(async (req, res) => {
   const name = path === "/" ? "index.html" : path.slice(1);
   const type = types[extname(name)];
   if (!["GET", "HEAD"].includes(req.method) || !type || !/^[\w.-]+$/.test(name))
-    return res.writeHead(404).end();
+    return res.writeHead(404, securityHeaders).end();
   try {
     const data = await readFile("dist/" + name);
     res
-      .writeHead(200, { "Content-Type": type, "Cache-Control": "no-cache" })
+      .writeHead(200, { ...securityHeaders, "Content-Type": type, "Cache-Control": "no-cache" })
       .end(data);
   } catch {
-    res.writeHead(404).end("Run npm run build first.");
+    res.writeHead(404, { ...securityHeaders, "Content-Type": "text/plain; charset=utf-8" }).end("Run npm run build first.");
   }
 }).listen(port, "127.0.0.1", () =>
   console.log("PDFZero running at http://127.0.0.1:" + port),

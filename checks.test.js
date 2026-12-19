@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { pages, validate, checkPages, checkSize, MiB } from "./src/shared.js";
+import { contentSecurityPolicy, securityHeaders } from "./security-headers.js";
 test("page order and ranges", () => {
   for (const [v, r] of [
     ["", [0, 1, 2]],
@@ -24,4 +26,16 @@ test("job limits", () => {
   assert.throws(() => checkPages(0));
   checkSize(128 * MiB);
   assert.throws(() => checkSize(128 * MiB + 1));
+});
+test("deployment security headers match the shared local server policy", () => {
+  const config = JSON.parse(readFileSync(new URL("./vercel.json", import.meta.url), "utf8"));
+  const routeHeaders = config.headers.find((rule) => rule.source === "/(.*)").headers;
+  const deployed = Object.fromEntries(routeHeaders.map(({ key, value }) => [key, value]));
+  for (const [name, value] of Object.entries(securityHeaders))
+    assert.equal(deployed[name], value, name + " must match the local server policy");
+  assert.equal(deployed["Strict-Transport-Security"], "max-age=31536000");
+  assert.match(contentSecurityPolicy, /frame-ancestors 'none'/);
+  assert.match(contentSecurityPolicy, /object-src 'none'/);
+  assert.match(contentSecurityPolicy, /script-src-attr 'none'/);
+  assert.doesNotMatch(contentSecurityPolicy, /'unsafe-inline'|'unsafe-eval'/);
 });

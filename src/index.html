@@ -7,7 +7,7 @@
     content="width=device-width, initial-scale=1"
   /><meta
     http-equiv="Content-Security-Policy"
-    content="img-src 'self' data: blob:; default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; form-action 'none'; base-uri 'none'; connect-src 'self'"
+    content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; img-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; script-src-attr 'none'; style-src 'self'; style-src-attr 'none'; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'"
   />
   <link rel="icon" type="image/svg+xml" href="PDFZero-logo.svg" /><title>PDFZero · Local PDF tools</title
   ><link rel="stylesheet" href="ui.css" />
@@ -88,7 +88,7 @@
   <dialog id="privacy-dialog" aria-labelledby="privacy-title">
     <button id="privacy-close" aria-label="Close privacy information">×</button>
     <h2 id="privacy-title">Local processing</h2>
-    <p id="privacy-copy">Your documents stay on your device.</p>
+    <p id="privacy-copy">PDFZero processes files on this device. Vercel may log IP addresses and application asset requests.</p>
     <p id="privacy-host">PDFZero has no document upload endpoint or analytics. Your browser may cache app files and the host may log asset requests.</p>
     <a href="PDFZero.zip">Download source and licenses ↘</a>
   </dialog>
