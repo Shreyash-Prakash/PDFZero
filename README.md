@@ -57,6 +57,16 @@ Complex documents and constrained devices can still require more memory than the
 
 ## Checks
 
+The complete catalog browser regression suite exercises all 34 available tools with synthetic PDFs and images, checks downloaded results, confirms coming-soon placeholders, and checks invalid inputs, batches, direct routes, mobile layout, preferences, and offline processing. It requires Node.js, Playwright, Chrome, and Python with PyMuPDF for fixture generation:
+
+```sh
+python fixtures_test.py
+npm run build
+node browser.test.mjs
+```
+
+Set `CHROME` to your Chrome executable and `PLAYWRIGHT_MODULE` to an installed Playwright module when needed. The runner also supports this workspace's bundled `.test-deps/playwright/driver/package`. Results and downloaded fixtures are saved under the ignored `test-results/` directory. Tests cover generated examples; complex real-world PDFs may behave differently.
+
 Run the JavaScript checks with:
 
 ```sh
