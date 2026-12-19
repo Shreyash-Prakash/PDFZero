@@ -370,7 +370,7 @@ $("#grid").onclick = (e) => {
     bar.removeAttribute("value");
     out.textContent = "Loading local PDF engine…";
     let jobIndex=0;
-    const batch=!["merge","images","compare"].includes(id)&&files.length>1;
+    const batch=!["merge","images","jpgpdf","pngpdf","compare"].includes(id)&&files.length>1;
     const results={};
     let batchBytes=0;
     const task = (worker = new Worker("engine.js", { type: "module" }));
@@ -443,6 +443,6 @@ $("#grid").onclick = (e) => {
   };
 };
 const route=location.pathname.split("/").pop().replace(".html","");
-if(tools.some(t=>t[0]===route)){all=true;show();$("#"+route).click()}
+if(tools.some(t=>t[0]===route)){show();$("#"+route).click()}
 import {setupProduct} from "./product.js";
 setupProduct(tools);
