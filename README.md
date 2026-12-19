@@ -6,20 +6,22 @@
 
 <p align="center"><strong>Everyday PDF tools. Right on your device.</strong></p>
 
-PDFZero is a browser based toolkit for working with PDF files. Its implemented tools process selected documents locally in your browser, so the files you choose are not sent to a PDFZero upload service. The project includes a searchable, filterable catalog of 44 tools; 17 are currently available, and the rest are marked as coming soon.
+PDFZero is a browser-based toolkit for working with PDF files. PDF and image processing runs locally in your browser; selected files are not sent to a PDFZero upload service. The searchable, filterable catalog contains 44 tools: 34 are available and 10 are marked as coming soon.
 
 ## Available tools
 
 | Category | Tools |
 | --- | --- |
-| Organize | Merge PDF, Split PDF, Organize PDF, Rotate PDF |
-| Convert | PDF to JPG, PDF to PNG, Images to PDF |
-| Edit | Sign PDF, Annotate PDF, Page numbers, Watermark PDF, Crop PDF |
-| Security | Protect PDF, Remove metadata |
-| Extract | Extract text, OCR scanned PDF |
-| Optimize | Compress PDF |
+| Organize | Merge PDF, Split PDF, Organize PDF, Rotate PDF, Delete Pages, Compare PDFs |
+| Convert | PDF to JPG, PDF to PNG, Images to PDF, JPG to PDF, PNG to PDF, PDF to Word, PDF to Markdown |
+| Edit | Sign PDF, Annotate PDF, Page numbers, Watermark PDF, Crop PDF, Fill PDF Forms, Header & Footer |
+| Security | Protect PDF, Remove metadata, Unlock PDF, Redact PDF, Flatten PDF, Bates Numbering |
+| Extract | Extract text, OCR scanned PDF, Extract Images |
+| Optimize | Compress PDF, Image Compressor, Image Resizer |
+| Intelligence | PDF Reader |
+| On demand | Repair PDF |
 
-Use the search field or category filters to find a tool. The remaining catalog entries are clearly labeled as coming soon and do not process files yet.
+Use the search field or category filters to find a tool. The remaining entries are Word to PDF, Excel to PDF, HEIC to PDF, PDF to Excel, PDF to PowerPoint, Form Creator, Chat with PDF, Translate PDF, Passport Photo, and QR Generator. They are labeled as coming soon and do not process files yet. PDF to Word exports selectable text and may not preserve layout. Compare checks selectable text and does not detect image-only changes. Redaction searches selectable text; scanned PDFs need OCR first.
 
 ## Run locally
 
@@ -33,11 +35,11 @@ npm start
 
 Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Set the `PORT` environment variable to use a different port. After editing files in `src/`, run `npm run build` again.
 
-The included server binds to loopback for local development. For a public deployment, serve the complete `dist/` directory over HTTPS and configure `.wasm` files with the `application/wasm` MIME type. Deploying the full directory also preserves the static URLs for implemented tools.
+The included server binds to loopback for local development. `vercel.json` configures Vercel to build the app, publish `dist/`, and apply browser security headers. For another host, serve the complete `dist/` directory over HTTPS, configure `.wasm` files with the `application/wasm` MIME type, and apply the response headers from `vercel.json`. Deploying the full directory preserves the static URLs for implemented tools.
 
 ## Privacy and offline use
 
-PDFZero has no document upload endpoint or analytics. Selected files are processed in browser workers on your device. Your browser stores only the theme and language preferences. The site host may log requests for application assets, and your browser may cache those assets.
+PDFZero has no document upload endpoint or analytics. Selected files are processed in browser workers on your device. Your browser stores only the theme and language preferences. The site host may log IP addresses and requests for application assets; the browser may cache those assets. Security headers reduce common browser risks, but cannot make parsing an untrusted PDF risk-free or guarantee that every browser or dependency is vulnerability-free.
 
 The app shell and its PDF engines are cached for offline use. Large engines are loaded on demand, so open each tool you need while online before relying on it offline. Browser storage eviction or clearing site data removes the cached app. Offline access depends on browser support and available storage.
 
