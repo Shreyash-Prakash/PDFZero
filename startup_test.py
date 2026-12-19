@@ -12,7 +12,7 @@ with sync_playwright() as p:
  page.unroute('**/app.js')
  page.get_by_role('button',name='Repair app and reload').click()
  page.locator('.tool').first.wait_for()
- assert page.locator('.tool').count()==6
+ assert page.locator('.tool').count()==44
  context.close()
  context=browser.new_context()
  context.add_init_script("Object.defineProperty(window, 'localStorage', {get(){throw new DOMException('Blocked', 'SecurityError')}})")
@@ -21,8 +21,7 @@ with sync_playwright() as p:
  page.locator('.tool').first.wait_for()
  page.select_option('#language','es')
  assert 'Comprimir PDF' in page.locator('#compress').inner_text()
- page.click('#more')
- assert page.locator('.tool').count()==17
+ assert page.locator('.tool').count()==44
  page.click('#merge')
  assert page.locator('#tool-dialog').is_visible()
  print('Failed-module repair, blocked storage, language mapping and responsive tools passed')

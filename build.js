@@ -24,6 +24,9 @@ for (const name of [
   "README.md",
   "LICENSE",
   "test.py",
+  "browser.test.mjs",
+  "fixtures_test.py",
+  "startup_test.py",
   "checks.test.js",
  "phase3_test.py",
 ]) {

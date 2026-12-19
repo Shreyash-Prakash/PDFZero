@@ -23,7 +23,7 @@ export function setupProduct(tools){
  for(const tool of tools){
   const i=translationOrder.indexOf(tool[0])
   const span=document.querySelector("#"+tool[0]+" span")
-  if(span){span.firstChild.textContent=names[language]?.[i]||tool[1];span.querySelector("small").textContent=language==="en"?tool[2]:desc[language][i]}
+  if(span){span.firstChild.textContent=names[language]?.[i]||tool[1];span.querySelector("small").textContent=language==="en"?tool[2]:(desc[language]?.[i]||tool[2])}
  }
  const s=document.getElementById("offline");if(s)s.textContent=offline
  }

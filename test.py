@@ -25,7 +25,6 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as p:
  t.set_viewport_size({"width":390,"height":844})
  assert t.evaluate("document.body.scrollWidth")<=390
  t.set_viewport_size({"width":1366,"height":768})
- t.click('#more')
  doc[1].set_rotation(90)
  doc.set_metadata({"title":"Internal document","author":"Example Author"})
  doc.set_xml_metadata("<root>Test XMP</root>")
@@ -37,7 +36,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as p:
  page=scan.new_page(width=420,height=220)
  page.insert_image(page.rect,pixmap=sheet.get_pixmap(matrix=fitz.Matrix(2,2)))
  scan.save(root/'words.pdf')
- assert t.locator('.tool').count()==17
+ assert t.locator('.tool').count()==44
  def process_file():
   t.click('#run')
   try:t.locator("output a").wait_for(timeout=45000)
@@ -145,7 +144,6 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as p:
  t.click('#theme')
  t.reload()
  expect(t.locator("html")).to_have_attribute("data-theme", "light")
- t.click('#more')
  t.click('#organize')
  t.set_input_files('[type=file]',root/'demo.pdf')
  t.locator('.sheet img[src]').nth(1).wait_for()
