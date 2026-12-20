@@ -92,7 +92,14 @@ try {
         await page.locator('#run').click();
         await page.waitForFunction(() => !document.querySelector('#run').hidden && document.querySelector('output').textContent.length>0, null, {timeout:30000});
         assert.match(await page.locator('output').innerText(), /two different languages/);
-        results.push({id,status:'language validation passed (model not invoked)'}); console.log(JSON.stringify(results.at(-1))); continue;
+        await page.evaluate(() => { window.Translator = { availability: async () => 'available', create: async () => ({ translate: async text => 'TRANSLATED ' + text, destroy() {} }) }; });
+        await page.locator('[name=target]').selectOption('es');
+        await page.locator('#run').click();
+        const translationLink=page.locator('output a'); await translationLink.waitFor({timeout:30000});
+        const translationEvent=page.waitForEvent('download'); await translationLink.click(); const translationFile=await translationEvent;
+        const translated=new TextDecoder().decode(unzipSync(new Uint8Array(readFileSync(await translationFile.path())))['word/document.xml']);
+        assert.match(translated,/TRANSLATED HELLO LOCAL WORLD/);
+        results.push({id,status:'validation and translated DOCX export passed with local API stub'}); console.log(JSON.stringify(results.at(-1))); continue;
       }
       if (id==='heic') {
         await page.locator('#run').click();
