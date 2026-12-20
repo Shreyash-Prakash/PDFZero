@@ -19,6 +19,7 @@ body {
 }
 button,
 input,
+textarea,
 select,
 a {
   color: inherit;
@@ -268,6 +269,7 @@ dialog h2 {
   overflow-wrap: anywhere;
 }
 dialog input,
+dialog textarea,
 select {
   display: block;
   width: 100%;
@@ -543,7 +545,7 @@ button:disabled {
 [data-theme="light"] :is(p, small, footer, kbd) {
   color: var(--muted);
 }
-[data-theme="light"] :is(dialog, dialog input, select, .tool, .search) {
+[data-theme="light"] :is(dialog, dialog input, dialog textarea, select, .tool, .search) {
   background: white;
   color: #102141;
   border-color: var(--stroke);
