@@ -6,22 +6,37 @@
 
 <p align="center"><strong>Everyday PDF tools. Right on your device.</strong></p>
 
-PDFZero is a browser-based toolkit for working with PDF files. PDF and image processing runs locally in your browser; selected files are not sent to a PDFZero upload service. The searchable, filterable catalog contains 44 tools: 34 are available and 10 are marked as coming soon.
+PDFZero is a browser-based toolkit for organizing, converting, editing, and extracting content from documents. Its catalog has 44 tools, and all 44 now open a working local workflow. Selected files are processed on your device; PDFZero has no document upload endpoint.
 
-## Available tools
+## Tools
 
 | Category | Tools |
 | --- | --- |
 | Organize | Merge PDF, Split PDF, Organize PDF, Rotate PDF, Delete Pages, Compare PDFs |
-| Convert | PDF to JPG, PDF to PNG, Images to PDF, JPG to PDF, PNG to PDF, PDF to Word, PDF to Markdown |
-| Edit | Sign PDF, Annotate PDF, Page numbers, Watermark PDF, Crop PDF, Fill PDF Forms, Header & Footer |
+| Convert | PDF to JPG, PDF to PNG, Images to PDF, JPG to PDF, PNG to PDF, Word to PDF, Excel to PDF, HEIC to PDF, PDF to Word, PDF to Excel, PDF to PowerPoint, PDF to Markdown |
+| Edit | Sign PDF, Annotate PDF, Page numbers, Watermark PDF, Crop PDF, Fill PDF Forms, Form Creator, Header & Footer |
 | Security | Protect PDF, Remove metadata, Unlock PDF, Redact PDF, Flatten PDF, Bates Numbering |
 | Extract | Extract text, OCR scanned PDF, Extract Images |
 | Optimize | Compress PDF, Image Compressor, Image Resizer |
-| Intelligence | PDF Reader |
-| On demand | Repair PDF |
+| Intelligence | Chat with PDF, PDF Reader, Translate PDF |
+| On demand | Passport Photo, QR Generator, Repair PDF |
 
-Use the search field or category filters to find a tool. The remaining entries are Word to PDF, Excel to PDF, HEIC to PDF, PDF to Excel, PDF to PowerPoint, Form Creator, Chat with PDF, Translate PDF, Passport Photo, and QR Generator. They are labeled as coming soon and do not process files yet. PDF to Word exports selectable text and may not preserve layout. Compare checks selectable text and does not detect image-only changes. Redaction searches selectable text; scanned PDFs need OCR first.
+Search the catalog or filter by category. Tool descriptions explain the output and any limits before processing.
+
+## Conversion and tool limits
+
+- Word to PDF extracts paragraphs from DOCX files. It does not preserve complex layout, tables, images, or fonts. PDF to Word exports selectable text and may not preserve layout.
+- Excel to PDF prints cell values. It does not preserve formulas, charts, or spreadsheet layout. PDF to Excel uses selectable text and spacing to estimate rows and columns; scanned pages need OCR first, and complex tables may need cleanup.
+- PDF to PowerPoint creates image-based slides, so slide text is not editable. It supports up to 30 selected pages per file.
+- HEIC conversion depends on the browser and operating system having a native HEIC decoder.
+- Form Creator adds up to 20 interactive text fields to the first selected page of an existing PDF.
+- Chat with PDF retrieves relevant passages from selectable text. It does not generate an AI answer.
+- Translate PDF uses Chrome's on-device Translator API and saves translated text to DOCX. Language-model availability varies by device and language pair. Original page layout and images are not preserved.
+- Passport Photo center-crops an image to 35 × 45 mm at 300 dpi. Adjust the focal point to position the subject. Background removal is not included.
+- QR Generator creates SVG codes for up to 53 UTF-8 bytes.
+- Redaction removes matching selectable text. Scanned pages need OCR first; review redacted output before sharing.
+
+PDFZero jobs support up to 100 files, 100 MiB of combined input, 1,500 pages, and 128 MiB of output. Work with smaller files on memory-constrained devices. Compression targets are estimates. Cropping hides page content but does not remove it. Rewriting a PDF can affect digital signatures, links, or forms.
 
 ## Run locally
 
@@ -39,33 +54,11 @@ The included server binds to loopback for local development. `vercel.json` confi
 
 ## Privacy and offline use
 
-PDFZero has no document upload endpoint or analytics. Selected files are processed in browser workers on your device. Your browser stores only the theme and language preferences. The site host may log IP addresses and requests for application assets; the browser may cache those assets. Security headers reduce common browser risks, but cannot make parsing an untrusted PDF risk-free or guarantee that every browser or dependency is vulnerability-free.
+PDFZero has no document upload endpoint or analytics. Files selected for conversion and editing stay on the device. The host may log IP addresses and requests for application assets, and the browser may cache those assets. Chrome may download an on-device translation model the first time Translate PDF is used; document text is translated in the browser.
 
-The app shell and its PDF engines are cached for offline use. Large engines are loaded on demand, so open each tool you need while online before relying on it offline. Browser storage eviction or clearing site data removes the cached app. Offline access depends on browser support and available storage.
-
-## File limits and behavior
-
-- Up to 100 files and 100 MiB of combined input per job.
-- Up to 1,500 pages and 128 MiB of generated output per job.
-- Input images are limited to 40 megapixels. Page previews scale down to about 12 megapixels and 8,000 pixels per edge.
-- Multi-file jobs run sequentially and can create a ZIP. Merge PDF and Images to PDF combine inputs; Sign PDF and Annotate PDF work on one document at a time.
-- Compression targets are estimates. Flattening removes selectable text, interactive forms, and links.
-- Crop PDF changes visible page margins; hidden content remains in the document.
-- OCR currently recognizes printed English on the device. Review the output for recognition errors.
-
-Complex documents and constrained devices can still require more memory than these limits suggest. Rewriting a PDF may affect digital signatures, links, or forms. Work with files you are authorized to edit and review generated documents before sharing them.
+The app shell and PDF engines are cached for offline use. Large engines are loaded on demand, so open each tool you need while online before relying on it offline. Translation may need Chrome to download its language model. Browser storage eviction or clearing site data removes the cached app. Offline access depends on browser support and available storage.
 
 ## Checks
-
-The complete catalog browser regression suite exercises all 34 available tools with synthetic PDFs and images, checks downloaded results, confirms coming-soon placeholders, and checks invalid inputs, batches, direct routes, mobile layout, preferences, and offline processing. It requires Node.js, Playwright, Chrome, and Python with PyMuPDF for fixture generation:
-
-```sh
-python fixtures_test.py
-npm run build
-node browser.test.mjs
-```
-
-Set `CHROME` to your Chrome executable and `PLAYWRIGHT_MODULE` to an installed Playwright module when needed. The runner also supports this workspace's bundled `.test-deps/playwright/driver/package`. Results and downloaded fixtures are saved under the ignored `test-results/` directory. Tests cover generated examples; complex real-world PDFs may behave differently.
 
 Run the JavaScript checks with:
 
@@ -73,7 +66,7 @@ Run the JavaScript checks with:
 npm test
 ```
 
-The browser suite uses generated files and requires Python, Playwright, PyMuPDF, and Chromium:
+The browser regression suite currently covers the original 34 PDF and image tools. It requires Python, Playwright, PyMuPDF, and Chromium:
 
 ```sh
 python -m pip install playwright pymupdf
@@ -81,12 +74,12 @@ python -m playwright install chromium
 python test.py
 ```
 
-Set `CHROME` to an existing Chrome or Chromium executable to use it instead of installing Chromium. Run the offline, batch, route, and language checks with `python phase3_test.py` in the same Python environment.
+The newer document and utility workflows are not covered by that suite yet. Set `CHROME` to an existing Chrome or Chromium executable to skip the browser installation. Run offline, batch, route, and language checks with `python phase3_test.py` in the same Python environment.
 
 ## Languages and accessibility
 
-Tool names are available in English, Hindi, and Spanish. Detailed controls and processing messages are currently in English. The interface includes keyboard focus indicators, a skip link, reduced motion support, and responsive layouts. Drawing tools require pointer input.
+Tool names are available in English, Hindi, and Spanish. Detailed controls and processing messages are currently in English. The interface includes keyboard focus indicators, a skip link, reduced-motion support, and responsive layouts. Drawing tools require pointer input.
 
 ## License
 
-PDFZero is distributed under the GNU Affero General Public License v3.0; see [LICENSE](LICENSE). MuPDF is also provided under the AGPL. For network use, make the corresponding source available as required by the license. Review the licenses of bundled dependencies before redistribution or commercial distribution; their notices are included in the generated `dist/` directory and downloadable archive.
+PDFZero is distributed under the GNU Affero General Public License v3.0; see [LICENSE](LICENSE). MuPDF is also provided under the AGPL. For network use, make the corresponding source available as required by the license. Review the licenses of bundled dependencies before redistribution or commercial distribution; notices are included in the generated `dist/` directory and downloadable archive.

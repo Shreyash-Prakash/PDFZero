@@ -28,12 +28,12 @@ export const tools = [
   ["text", "Extract text", "Save selectable text.", "text-select"],
   ["crop", "Crop PDF", "Trim visible page margins.", "crop"],
   ["metadata", "Remove metadata", "Clear document properties.", "eraser"],  ["jpgpdf", "JPG to PDF", "Turn JPG photos into a PDF.", "image-plus"], ["pngpdf", "PNG to PDF", "Convert PNG images to PDF.", "image-plus"],
-  ["wordpdf", "Word to PDF", "Convert DOCX files to PDF.", "file-text"], ["excelpdf", "Excel to PDF", "Convert spreadsheets to PDF.", "sheet"], ["heic", "HEIC to PDF", "Convert iPhone photos to PDF.", "image"],
-  ["pdfword", "PDF to Word", "Export selectable text to DOCX.", "file-text"], ["pdfexcel", "PDF to Excel", "Extract tables to spreadsheets.", "sheet"], ["pptx", "PDF to PowerPoint", "Turn PDF pages into slides.", "presentation"], ["markdown", "PDF to Markdown", "Extract text with page headings.", "code-xml"], ["extractimages", "Extract Images", "Save images embedded in a PDF.", "images"],
+  ["wordpdf", "Word to PDF", "Convert DOCX paragraphs to a PDF.", "file-text"], ["excelpdf", "Excel to PDF", "Print worksheet values to a PDF.", "sheet"], ["heic", "HEIC to PDF", "Convert HEIC photos using browser support.", "image"],
+  ["pdfword", "PDF to Word", "Export selectable text to DOCX.", "file-text"], ["pdfexcel", "PDF to Excel", "Extract text rows into an XLSX workbook.", "sheet"], ["pptx", "PDF to PowerPoint", "Make one full-page slide per PDF page.", "presentation"], ["markdown", "PDF to Markdown", "Extract text with page headings.", "code-xml"], ["extractimages", "Extract Images", "Save images embedded in a PDF.", "images"],
   ["deletepages", "Delete Pages", "Remove selected pages from a PDF.", "file-minus-2"], ["compare", "Compare PDFs", "Compare selectable text page by page.", "git-compare"], ["imagecompress", "Image Compressor", "Reduce JPG, PNG, and WebP size.", "image-down"], ["imageresize", "Image Resizer", "Resize images to exact dimensions.", "scan"],
-  ["fillforms", "Fill PDF Forms", "Fill supported text and choice fields.", "list-checks"], ["formcreator", "Form Creator", "Add fillable fields to a PDF.", "square-pen"], ["headerfooter", "Header & Footer", "Add text to every page.", "panel-top"],
+  ["fillforms", "Fill PDF Forms", "Fill supported text and choice fields.", "list-checks"], ["formcreator", "Form Creator", "Add fillable text fields to a PDF page.", "square-pen"], ["headerfooter", "Header & Footer", "Add text to every page.", "panel-top"],
   ["unlock", "Unlock PDF", "Remove a password you know.", "lock-open"], ["redact", "Redact PDF", "Permanently remove matching selectable text.", "scan-eye"], ["flatten", "Flatten PDF", "Flatten forms and annotations.", "layers-2"], ["bates", "Bates Numbering", "Add sequential legal page numbers.", "badge"],
-  ["chat", "Chat with PDF", "Ask questions about a document.", "messages-square"], ["translate", "Translate PDF", "Translate document text.", "languages"], ["reader", "PDF Reader", "Read PDFs with page navigation.", "book-open"], ["passport", "Passport Photo", "Make passport and visa photos.", "contact-round"], ["qr", "QR Generator", "Create QR codes for links and Wi-Fi.", "qr-code"], ["repair", "Repair PDF", "Rebuild and clean readable PDFs.", "file-warning"],
+  ["chat", "Chat with PDF", "Find relevant passages for a question.", "messages-square"], ["translate", "Translate PDF", "Translate text with Chrome on-device AI.", "languages"], ["reader", "PDF Reader", "Read PDFs with page navigation.", "book-open"], ["passport", "Passport Photo", "Crop an image to 35 × 45 mm.", "contact-round"], ["qr", "QR Generator", "Create a QR code as an SVG file.", "qr-code"], ["repair", "Repair PDF", "Rebuild and clean readable PDFs.", "file-warning"],
 ];
 let category = "All tools",
   worker,
@@ -73,7 +73,7 @@ const categoryFor = {
   merge:"Organize",compress:"Optimize",split:"Organize",jpg:"Convert",png:"Convert",images:"Convert",rotate:"Organize",organize:"Organize",protect:"Security",sign:"Edit",annotate:"Edit",number:"Edit",watermark:"Edit",ocr:"Optimize",text:"Extract",crop:"Edit",metadata:"Security",
   jpgpdf:"Convert",pngpdf:"Convert",wordpdf:"Convert",excelpdf:"Convert",heic:"Convert",pdfword:"Convert",pdfexcel:"Convert",pptx:"Convert",markdown:"Convert",extractimages:"Extract",deletepages:"Organize",compare:"Organize",imagecompress:"Optimize",imageresize:"Optimize",fillforms:"Edit",formcreator:"Edit",headerfooter:"Edit",unlock:"Security",redact:"Security",flatten:"Security",bates:"Security",chat:"Intelligence",translate:"Intelligence",reader:"Intelligence",passport:"On Demand",qr:"On Demand",repair:"On Demand"
 };
-const implemented = new Set(["merge","compress","split","jpg","png","images","rotate","organize","protect","sign","annotate","number","watermark","ocr","text","crop","metadata","deletepages","headerfooter","bates","unlock","flatten","jpgpdf","pngpdf","markdown","reader","imagecompress","imageresize","compare","extractimages","fillforms","redact","repair","pdfword"]);
+const implemented = new Set(["merge","compress","split","jpg","png","images","rotate","organize","protect","sign","annotate","number","watermark","ocr","text","crop","metadata","deletepages","headerfooter","bates","unlock","flatten","jpgpdf","pngpdf","markdown","reader","imagecompress","imageresize","compare","extractimages","fillforms","redact","repair","pdfword","wordpdf","excelpdf","heic","pdfexcel","pptx","formcreator","chat","translate","passport","qr"]);
 function show() {
   const q = $("#query").value.trim().toLowerCase();
   const list = tools.filter((t) => (category === "All tools" || categoryFor[t[0]] === category) && t.join(" ").toLowerCase().includes(q));
@@ -161,11 +161,13 @@ $("#grid").onclick = (e) => {
     drop.ondrop = (e) => { e.preventDefault(); openFile(e.dataTransfer.files); };
     return;
   }
-  const imageTools = ["images", "jpgpdf", "pngpdf"];
+  const imageTools = ["images", "jpgpdf", "pngpdf", "heic", "passport"];
   const imageOptimizers = ["imagecompress", "imageresize"];
-  const multiple = ["merge", ...imageTools, "compare"].includes(id),
+  const acceptFor = { wordpdf:".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document", excelpdf:".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", heic:".heic,.heif,image/heic,image/heif", passport:"image/jpeg,image/png" };
+  const acceptsImages = imageTools.includes(id) || imageOptimizers.includes(id);
+  const multiple = ["merge", "images", "jpgpdf", "pngpdf", "compare"].includes(id),
     images = imageTools.includes(id) || imageOptimizers.includes(id),
-    batchAllowed = !["merge", "images", "jpgpdf", "pngpdf", "compare", "sign", "annotate"].includes(id);
+    batchAllowed = !["merge", "images", "jpgpdf", "pngpdf", "heic", "passport", "wordpdf", "excelpdf", "compare", "sign", "annotate"].includes(id);
   const settings = {
     merge:
       "Arrange files with the arrows. Forms, links and signatures may change.",
@@ -190,12 +192,29 @@ $("#grid").onclick = (e) => {
     fillforms: "Fill text boxes and choice fields. Buttons, signatures and JavaScript form logic are not supported yet.",
     redact: "Searches selectable text only. Scanned pages need OCR first. Review the output carefully; this permanently removes matching text and may affect images underneath.",
     repair: "Attempts to rebuild a readable PDF and save a clean copy. Severely damaged or unreadable files may not be recoverable.",
+    wordpdf: "Converts readable DOCX paragraphs to PDF. Complex tables, images, fonts and page layout are not preserved.",
+    excelpdf: "Prints workbook cell values to PDF. Formulas, charts and original spreadsheet layout are not preserved.",
+    heic: "Uses the browser's built-in image decoder. HEIC support depends on the browser and operating system.",
+    pdfexcel: "Extracts selectable text and arranges it into XLSX rows. Scans need OCR first; complex tables may need cleanup.",
+    pptx: "Creates image-based slides from the selected PDF pages. Slide text is not editable.",
+    formcreator: "Adds up to 20 interactive text fields to the first selected page of an existing PDF.",
+    chat: "Searches selectable text locally and returns matching passages. It does not generate an AI answer.",
+    translate: "Uses Chrome's on-device Translator API. Saves translated text as DOCX without the original layout or images.",
+    passport: "Creates a 35 × 45 mm print-sized photo with a white background. The subject is center-cropped; adjust the focal point if needed.",
+    qr: "Generates a local QR code for text or URLs up to 53 UTF-8 bytes.",
   };
   if (id === "imagecompress") settings.imagecompress = '<label>JPEG quality<select name=quality><option value=80>Balanced · 80%</option><option value=65>Smaller · 65%</option><option value=45>Smallest · 45%</option></select></label>';
   if (id === "imageresize") settings.imageresize = '<div class=fields><label>Width (px)<input name=width type=number min=1 max=12000 value=1200 required></label><label>Height (px)<input name=height type=number min=1 max=12000 value=1200 required></label></div>';
   if (id === "fillforms") settings.fillforms = '<span id=formStatus role=status>Choose a PDF to inspect its form fields.</span><div id=formFields></div>';
   if (id === "redact") settings.redact = '<label>Exact text to redact<input name=redact maxlength=200 required></label>' + settings.redact;
-  body.innerHTML = `<h2 id=dialog-title>${tools.find((t) => t[0] === id)[1]}</h2><small>Local processing · Up to 100 MiB and 1,500 pages</small><form><fieldset><label class=drop tabindex=0 role=button>Choose ${images ? imageOptimizers.includes(id) ? "JPG, PNG or WebP" : "JPG or PNG" : multiple ? id === "compare" ? "two PDFs" : "PDFs" : "a PDF"} or drop here<input hidden type=file accept="${imageTools.includes(id) ? "image/jpeg,image/png" : imageOptimizers.includes(id) ? "image/jpeg,image/png,image/webp" : "application/pdf"}" ${multiple || batchAllowed ? "multiple" : ""}></label><div id=list></div><div class="options">${settingsFor(id) || settings[id] || ""}</div>${["merge","images","jpgpdf","pngpdf","imagecompress","imageresize"].includes(id) || ["compress", "protect", "metadata", "sign", "annotate","compare","fillforms"].includes(id) ? "" : '<label>Pages<input id=spec placeholder="All pages or e.g. 3, 1-2"></label>'}<div id=preview hidden></div></fieldset><div class=actions><button class=cta id=run>Process locally</button><div id=busy hidden><progress aria-label="Processing progress" max=1></progress><button type=button id=cancel>Cancel</button></div><output aria-live=polite></output></div></form>`;
+  const optionsFor = {
+    wordpdf:"DOCX file", excelpdf:"XLSX workbook", heic:"HEIC or HEIF image", passport:"JPG or PNG image", qr:"", formcreator:"PDF to add fields to", translate:"PDF to translate", chat:"PDF to search",
+  };
+  const accepts = acceptFor[id] || (acceptsImages ? (imageTools.includes(id) ? "image/jpeg,image/png" : "image/jpeg,image/png,image/webp") : "application/pdf");
+  const needsFile = id !== "qr";
+  const filePicker = needsFile ? `<label class=drop tabindex=0 role=button>Choose ${optionsFor[id] || (images ? imageOptimizers.includes(id) ? "JPG, PNG or WebP" : "JPG or PNG" : multiple ? id === "compare" ? "two PDFs" : "PDFs" : "a PDF")} or drop here<input hidden type=file accept="${accepts}" ${multiple || batchAllowed ? "multiple" : ""}></label>` : "";
+  const pageSelector = ["merge","images","jpgpdf","pngpdf","imagecompress","imageresize","passport","heic","qr","wordpdf","excelpdf"].includes(id) || ["compress", "protect", "metadata", "sign", "annotate","compare","fillforms"].includes(id) ? "" : '<label>Pages<input id=spec placeholder="All pages or e.g. 3, 1-2"></label>';
+  body.innerHTML = `<h2 id=dialog-title>${tools.find((t) => t[0] === id)[1]}</h2><small>Local processing · Up to 100 MiB and 1,500 pages</small><form><fieldset>${filePicker}<div id=list></div><div class="options">${id === "qr" ? '<label>Text or URL<input name=value maxlength=53 required placeholder="https://example.com"></label>' : id === "wordpdf" || id === "excelpdf" ? "" : id === "chat" ? '<label>Your question<input name=question maxlength=300 required placeholder="What does the document say about…?"></label>' : id === "translate" ? '<div class=fields><label>From<select name=source><option value=en>English</option><option value=es>Spanish</option><option value=fr>French</option><option value=de>German</option><option value=hi>Hindi</option></select></label><label>To<select name=target><option value=es>Spanish</option><option value=fr>French</option><option value=de>German</option><option value=hi>Hindi</option><option value=en>English</option></select></label></div>' : id === "passport" ? '<div class=fields><label>Horizontal subject position (%)<input name=focusX type=number min=0 max=100 value=50></label><label>Vertical subject position (%)<input name=focusY type=number min=0 max=100 value=50></label></div>' : id === "formcreator" ? '<label>Field names (one per line or comma-separated)<textarea name=fields required rows=5 placeholder="Full name&#10;Email&#10;Date"></textarea></label>' : settingsFor(id) || settings[id] || ""}</div>${pageSelector}<div id=preview hidden></div></fieldset><div class=actions><button class=cta id=run>Process locally</button><div id=busy hidden><progress aria-label="Processing progress" max=1></progress><button type=button id=cancel>Cancel</button></div><output aria-live=polite></output></div></form>`;
   modal.showModal();
   const out = $("output"),
     drop = $(".drop"),
@@ -250,7 +269,7 @@ $("#grid").onclick = (e) => {
       }
       $("#list").append(row);
     });
-    if (files.length && !images && id !== "compare") showPreview(0);
+    if (files.length && !images && id !== "compare" && !["wordpdf", "excelpdf"].includes(id)) showPreview(0);
   }
 
   function showPreview(i) {
@@ -306,7 +325,16 @@ $("#grid").onclick = (e) => {
       if (id === "compare" && next.length > 2) throw Error("Choose exactly two PDFs.");
       if (!multiple && !batchAllowed && next.length > 1)
         throw Error("Choose one file at a time.");
-      validate(next, imageTools.includes(id) ? "pdf-images" : images);
+      if (id === "wordpdf" || id === "excelpdf") {
+        const ext = id === "wordpdf" ? /\.docx$/i : /\.xlsx$/i;
+        if (next.some((file) => !ext.test(file.name))) throw Error(id === "wordpdf" ? "Choose a DOCX file." : "Choose an XLSX workbook.");
+        if (next.some((file) => !file.size) || next.reduce((total, file) => total + file.size, 0) > 100 * 1024 ** 2) throw Error("Choose a non-empty file up to 100 MiB.");
+      } else if (id === "heic") {
+        if (next.some((file) => !/\.(heic|heif)$/i.test(file.name))) throw Error("Choose a HEIC or HEIF image.");
+        if (next.some((file) => !file.size || file.size > 100 * 1024 ** 2)) throw Error("Choose a non-empty image up to 100 MiB.");
+      } else {
+        validate(next, imageTools.includes(id) ? "pdf-images" : images);
+      }
       files = next;
       draw();
       if (id === "fillforms") loadFormFields(files[0]);
@@ -350,7 +378,7 @@ $("#grid").onclick = (e) => {
     e.preventDefault();
     if (worker) return;
     clear();
-    if (files.length < (id === "merge" ? 2 : 1)) {
+    if (id !== "qr" && files.length < (id === "merge" ? 2 : 1)) {
       out.textContent =
         id === "merge" ? "Select at least two PDFs." : "Select a file first.";
       return;

@@ -1,6 +1,9 @@
 import { editPDF } from "./pdf-edits.js";
+import { overlay } from "./pdf-edits.js";
 import m from "./mupdf.js";
 import { Zip, ZipPassThrough } from "./zip.js";
+import { readDocx, readXlsx, writeXlsx, writePptx, writeDocx } from "./formats.js";
+import { qrSvg } from "./qr.js";
 import { validate, checkSize, checkPages, pages, batchSize } from "./shared.js";
 
 function save(doc, opts = "garbage=2,compress=yes") {
@@ -181,9 +184,37 @@ async function combine(files, images) {
 async function processImage(file, id, options) {
   if (typeof OffscreenCanvas === "undefined" || typeof createImageBitmap === "undefined")
     throw Error("This browser does not support local image editing. Try the latest Chrome, Edge, Firefox or Safari.");
-  const bitmap = await createImageBitmap(file);
+  let bitmap;
+  try { bitmap = await createImageBitmap(file); }
+  catch (error) {
+    if (id === "heic") throw Error("This browser or operating system cannot decode HEIC images. Try Safari on a supported device, or convert the photo to JPG first.");
+    throw Error(error.message || "The selected image could not be decoded.");
+  }
   try {
     if (bitmap.width * bitmap.height > 40000000) throw Error("Use images up to 40 megapixels.");
+    if (id === "passport") {
+      const width = 413, height = 531, aspect = width / height;
+      let sx = 0, sy = 0, sw = bitmap.width, sh = bitmap.height;
+      if (bitmap.width / bitmap.height > aspect) {
+        sw = bitmap.height * aspect;
+        sx = (bitmap.width - sw) * Math.min(100, Math.max(0, options.focusX || 50)) / 100;
+      } else {
+        sh = bitmap.width / aspect;
+        sy = (bitmap.height - sh) * Math.min(100, Math.max(0, options.focusY || 50)) / 100;
+      }
+      const canvas = new OffscreenCanvas(width, height), ctx = canvas.getContext("2d", { alpha: false });
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, width, height); ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, width, height);
+      const jpg = new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg", quality: .94 })).arrayBuffer());
+      const pdf = new m.PDFDocument(); imagePage(pdf, jpg, 99.21, 127.56);
+      const result = save(pdf); pdf.destroy();
+      return [result, "passport-photo-35x45mm.pdf", "Cropped to 35 × 45 mm at 300 dpi. Adjust the focal point to position the subject. Background removal is not included."];
+    }
+    if (id === "heic") {
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), ctx = canvas.getContext("2d", { alpha: false });
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, bitmap.width, bitmap.height); ctx.drawImage(bitmap, 0, 0);
+      const jpg = new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg", quality: .94 })).arrayBuffer());
+      const pdf = new m.PDFDocument(); imagePage(pdf, jpg); const result = save(pdf); pdf.destroy(); return [result, "converted.pdf", "Converted with this browser’s built-in HEIC decoder. Color profiles may differ."];
+    }
     const width = id === "imageresize" ? options.width : bitmap.width;
     const height = id === "imageresize" ? options.height : bitmap.height;
     if (![width, height].every((n) => Number.isInteger(n) && n > 0 && n <= 12000) || width * height > 40000000)
@@ -199,6 +230,158 @@ async function processImage(file, id, options) {
       return [new Uint8Array(await file.arrayBuffer()), file.name, "The original is already smaller than the compressed JPEG. Kept it unchanged."];
     return [new Uint8Array(await blob.arrayBuffer()), id === "imagecompress" ? "compressed.jpg" : "resized.jpg"];
   } finally { bitmap.close(); }
+}
+
+function textLinesToPdf(lines, title = "PDFZero document") {
+  const out = new m.PDFDocument();
+  let layer, y, pageNo = 0;
+  const nextPage = () => {
+    if (layer) { layer.finish(); layer = null; }
+    const ref = out.addPage([0, 0, 612, 792], 0, {}, "");
+    out.insertPage(-1, ref);
+    const page = out.loadPage(out.countPages() - 1);
+    layer = overlay(out, page);
+    page.destroy();
+    layer.text(title, 54, 42, 14, "left", 0, "#1f2937");
+    layer.text("Page " + (++pageNo), 558, 42, 9, "right", 0, "#64748b");
+    y = 74;
+  };
+  nextPage();
+  for (const raw of lines) {
+    const text = String(raw ?? "").replace(/[^\x09-\x0d\x20-\x7e\xa0-\xff]/g, "?");
+    const wrapped = text.match(/.{1,90}(?:\s|$)|.{1,90}/g) || [""];
+    for (const line of wrapped) {
+      if (y > 750) nextPage();
+      layer.text(line.trimEnd(), 54, y, 10, "left", 0, "#111827");
+      y += line.trim() ? 15 : 10;
+    }
+  }
+  if (layer) layer.finish();
+  const result = save(out);
+  out.destroy();
+  return result;
+}
+
+async function officeToPdf(file, id) {
+  if (id === "wordpdf") {
+    const text = await readDocx(file);
+    const lines = text.split(/\r?\n/).flatMap((p) => p.match(/.{1,90}(?:\s|$)|.{1,90}/g) || [""]);
+    return [textLinesToPdf(lines, "Converted Word document"), "converted.pdf", "Text and paragraphs converted. Complex layout, tables, images and fonts are not preserved."];
+  }
+  const sheets = await readXlsx(file), lines = [];
+  for (const sheet of sheets) {
+    lines.push(sheet.name, "");
+    for (const row of sheet.rows) lines.push(row.map((cell) => String(cell ?? "")).join("    |    "));
+    lines.push("");
+  }
+  return [textLinesToPdf(lines, "Converted Excel workbook"), "converted.pdf", "Cell values converted to printable text. Formulas, charts and original spreadsheet layout are not preserved."];
+}
+
+function pdfToSheets(doc, selected) {
+  const sheets = [];
+  for (const [index, pageIndex] of selected.entries()) {
+    progress("Extracting page " + (index + 1) + " of " + selected.length, index, selected.length);
+    const page = doc.loadPage(pageIndex), structured = page.toStructuredText("preserve-whitespace"), text = structured.asText();
+    structured.destroy(); page.destroy();
+    const rows = text.split(/\r?\n/).filter((line) => line.trim()).map((line) => {
+      const cells = line.trim().split(/\t+|\s{2,}/).map((s) => s.trim());
+      return cells.length ? cells : [line.trim()];
+    });
+    sheets.push({ name: "Page " + (pageIndex + 1), rows });
+  }
+  if (!sheets.some((s) => s.rows.length)) throw Error("No selectable text was found. Run OCR first for scanned PDFs.");
+  return sheets;
+}
+
+async function translatePdf(doc, selected, options) {
+  if (typeof Translator === "undefined") throw Error("On-device translation is available in supported Chrome versions. Open this tool in Chrome 138 or later and try again.");
+  const sourceLanguage = options.source || "en", targetLanguage = options.target || "es";
+  if (sourceLanguage === targetLanguage) throw Error("Choose two different languages.");
+  const availability = await Translator.availability({ sourceLanguage, targetLanguage });
+  if (availability === "unavailable") throw Error("This device does not have an on-device model for that language pair.");
+  progress(availability === "downloadable" ? "Preparing the on-device translation model…" : "Loading on-device translator…", 0, 1);
+  const translator = await Translator.create({ sourceLanguage, targetLanguage, monitor(monitor) { monitor.addEventListener("downloadprogress", (event) => postMessage({ progress: "Downloading local language model", value: event.loaded })); } });
+  const lines = [];
+  try {
+    for (const [index, pageIndex] of selected.entries()) {
+      progress("Translating page " + (index + 1) + " of " + selected.length, index, selected.length);
+      const page = doc.loadPage(pageIndex), structured = page.toStructuredText("preserve-whitespace"), text = structured.asText();
+      structured.destroy(); page.destroy();
+      if (!text.trim()) continue;
+      const chunks = [];
+      for (const paragraph of text.split(/\r?\n/)) {
+        if (!paragraph.trim()) { chunks.push(""); continue; }
+        const sentences = paragraph.match(/.{1,2800}(?:\s|$)|.{1,2800}/g) || [paragraph];
+        for (const sentence of sentences) chunks.push(await translator.translate(sentence));
+      }
+      lines.push("Page " + (pageIndex + 1), ...chunks, "");
+    }
+  } finally { translator.destroy(); }
+  if (!lines.length) throw Error("No selectable text was found. Run OCR first for scanned PDFs.");
+  return [writeDocx(lines), "translated.docx", "Translated on this device. The text is saved as a Word document; the source PDF layout and images are not preserved. Review the translation before relying on it."];
+}
+
+function answerFromDocument(doc, selected, question) {
+  const terms = question.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || [];
+  const unique = [...new Set(terms)].slice(0, 20);
+  if (!unique.length) throw Error("Ask a specific question using words from the document.");
+  const candidates = [];
+  for (const pageIndex of selected) {
+    const page = doc.loadPage(pageIndex), structured = page.toStructuredText("preserve-whitespace"), text = structured.asText();
+    structured.destroy(); page.destroy();
+    for (const sentence of text.split(/(?<=[.!?])\s+|\r?\n/).map((s) => s.trim()).filter(Boolean)) {
+      const lower = sentence.toLowerCase(), score = unique.reduce((n, term) => n + (lower.includes(term) ? 1 : 0), 0);
+      if (score) candidates.push({ pageIndex, sentence, score });
+    }
+  }
+  const result = candidates.sort((a,b)=>b.score-a.score).slice(0,5);
+  if (!result.length) throw Error("No matching passage was found. Try a shorter question with terms used in the document.");
+  return [new TextEncoder().encode("PDFZero local document search\n\nQuestion: " + question + "\n\nRelevant passages:\n\n" + result.map((x)=>"Page " + (x.pageIndex+1) + " · " + x.sentence).join("\n\n") + "\n\nThese passages were retrieved from the PDF on your device. Check the source pages before relying on an answer.\n"), "document-answer.txt", "Found " + result.length + " relevant passages locally. This tool retrieves text; it does not generate an AI answer."];
+}
+
+function addTextFields(doc, pageIndex, names) {
+  const page = doc.loadPage(pageIndex), bounds = page.getBounds(), fields = [];
+  const layer = overlay(doc, page);
+  const existing = page.getWidgets() || [];
+  let y = Math.max(bounds[1] + 48, bounds[3] - 52 - (names.length + existing.length) * 38);
+  if (y + names.length * 38 > bounds[3] - 18) throw Error("This page does not have enough room for the requested fields.");
+  for (const name of names) {
+    const widget = page.createAnnotation("Widget"), obj = widget.getObject();
+    const rect = [bounds[0] + 48, y, bounds[2] - 48, y + 26];
+    layer.text(name, bounds[0] + 48, y - 5, 9, "left", 0, "#334155");
+    obj.put("FT", doc.newName("Tx"));
+    obj.put("T", doc.newString(name));
+    obj.put("TU", doc.newString(name));
+    obj.put("Ff", doc.newInteger(0));
+    obj.put("V", doc.newString(""));
+    widget.setRect(rect);
+    widget.setBorderWidth(1);
+    widget.setColor([0.25, 0.35, 0.5]);
+    widget.setDefaultAppearance("Helv", 11, [0, 0, 0]);
+    fields.push(obj);
+    y += 38;
+  }
+  layer.finish();
+  page.update();
+  page.destroy();
+  const root = doc.getTrailer().get("Root");
+  let acro = root.get("AcroForm");
+  if (acro.isNull()) {
+    acro = doc.newDictionary();
+    acro.put("Fields", doc.newArray());
+    root.put("AcroForm", doc.addObject(acro));
+  }
+  const fieldArray = doc.newArray();
+  const oldFields = acro.get("Fields");
+  if (oldFields.isArray()) oldFields.forEach((field) => fieldArray.push(field));
+  fields.forEach((field) => fieldArray.push(field));
+  acro.put("Fields", fieldArray);
+  acro.put("NeedAppearances", doc.newBoolean(true));
+  const dr = acro.get("DR").isNull() ? doc.newDictionary() : acro.get("DR");
+  const fonts = dr.get("Font").isNull() ? doc.newDictionary() : dr.get("Font");
+  const base = new m.Font("Helvetica"), helv = doc.addSimpleFont(base, "Latin");
+  base.destroy();
+  fonts.put("Helv", helv); dr.put("Font", fonts); acro.put("DR", dr);
 }
 
 function exportPage(doc, i, id) {
@@ -365,7 +548,9 @@ async function process({
   quality,
   options,
 }) {
-  if (id === "imagecompress" || id === "imageresize") return processImage(files[0], id, options);
+  if (id === "qr") return [new TextEncoder().encode(qrSvg(options.value || "")), "qr-code.svg", "QR code generated on this device. Scanners can read the saved SVG."];
+  if (["imagecompress", "imageresize", "passport", "heic"].includes(id)) return processImage(files[0], id, options);
+  if (id === "wordpdf" || id === "excelpdf") return officeToPdf(files[0], id);
   if (["images", "jpgpdf", "pngpdf", "merge"].includes(id)) return combine(files, id !== "merge");
   if (id === "compare") return comparePDFs(files);
   progress("Opening document", 0, 1);
@@ -391,6 +576,30 @@ async function process({
   if (id === "compress") return compress(doc, target, bytes, quality);
   const selected = pages(spec, doc.countPages());
   if (id === "pdfword") return exportWord(doc, selected);
+  if (id === "formcreator") {
+    const names = String(options.fields || "").split(/[\r\n,]+/).map((name) => name.trim()).filter(Boolean);
+    if (!names.length) throw Error("Enter at least one field name.");
+    if (names.length > 20) throw Error("Add up to 20 fields at a time.");
+    if (new Set(names.map((name) => name.toLowerCase())).size !== names.length) throw Error("Field names must be unique.");
+    addTextFields(doc, selected[0], names);
+    return [save(doc, "garbage=2,compress=yes,appearance=yes"), "fillable-form.pdf", names.length + " text fields added to page " + (selected[0] + 1) + "."];
+  }
+  if (id === "pdfexcel") {
+    if (selected.length > 100) throw Error("Export up to 100 pages per Excel workbook.");
+    return [writeXlsx(pdfToSheets(doc, selected)), "extracted-data.xlsx", "Selectable text arranged into worksheet rows. Scanned pages require OCR; complex table layouts may need cleanup."];
+  }
+  if (id === "pptx") {
+    if (selected.length > 30) throw Error("Convert up to 30 pages to image slides at once to keep the file within a practical size.");
+    const slides = [];
+    for (const [index, pageIndex] of selected.entries()) {
+      progress("Rendering slide " + (index + 1) + " of " + selected.length, index, selected.length);
+      const page = doc.loadPage(pageIndex), { pix, w, h } = render(page, 1.1, 2400), png = pix.asPNG();
+      slides.push({ png: png.slice(), width: w, height: h }); pix.destroy(); page.destroy();
+    }
+    return [writePptx(slides), "converted-slides.pptx", "Each selected PDF page is a full-slide image. Text and objects are not editable."];
+  }
+  if (id === "chat") return answerFromDocument(doc, selected, options.question || "");
+  if (id === "translate") return translatePdf(doc, selected, options);
   if (id === "deletepages") {
     const keep = new Set(selected);
     for (let i = doc.countPages() - 1; i >= 0; i--) if (!keep.has(i)) doc.deletePage(i);
@@ -485,7 +694,14 @@ async function process({
 }
 onmessage = async ({ data }) => {
   try {
-    validate(data.files, ["images", "jpgpdf", "pngpdf"].includes(data.id) ? "pdf-images" : ["imagecompress", "imageresize"].includes(data.id));
+    if (data.id !== "qr") {
+      if (data.id === "wordpdf" || data.id === "excelpdf") {
+        const ext = data.id === "wordpdf" ? /\.docx$/i : /\.xlsx$/i;
+        if (data.files.length !== 1 || !ext.test(data.files[0].name) || !data.files[0].size || data.files[0].size > 100 * 1024 ** 2) throw Error(data.id === "wordpdf" ? "Choose one DOCX file up to 100 MiB." : "Choose one XLSX workbook up to 100 MiB.");
+      } else if (data.id === "heic") {
+        if (data.files.length !== 1 || !/\.(heic|heif)$/i.test(data.files[0].name) || !data.files[0].size || data.files[0].size > 100 * 1024 ** 2) throw Error("Choose one HEIC or HEIF image up to 100 MiB.");
+      } else validate(data.files, ["images", "jpgpdf", "pngpdf", "passport"].includes(data.id) ? "pdf-images" : ["imagecompress", "imageresize"].includes(data.id));
+    }
     if (data.id === "fields") { postMessage({ fields: await listFormFields(data.files[0]) }); return; }
     if (data.id === "preview") {
       await preview(data);
