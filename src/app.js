@@ -4,12 +4,48 @@ import {
   createEditor,
   readOptions,
 } from "./editing.js";
-import { validate } from "./shared.js";
+import { validate, pages, checkPages } from "./shared.js";
 import { createPreview, reviewPDF } from "./preview.js";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
   body = $("#body");
 const privacyDialog = $("#privacy-dialog");
+async function translateInPage(file, options, spec, output) {
+  if (typeof Translator === "undefined") throw Error("On-device translation is available in supported Chrome versions. Open this tool in Chrome 138 or later and try again.");
+  if (options.source === options.target) throw Error("Choose two different languages.");
+  const availability = await Translator.availability({ sourceLanguage: options.source, targetLanguage: options.target });
+  if (availability === "unavailable") throw Error("This device does not have an on-device model for that language pair.");
+  output.textContent = availability === "downloadable" ? "Preparing the on-device translation model…" : "Loading on-device translator…";
+  let timeoutId;
+  let timedOut = false;
+  const translator = await Promise.race([
+    Translator.create({ sourceLanguage: options.source, targetLanguage: options.target }).then((instance) => { if (timedOut) instance.destroy(); return instance; }),
+    new Promise((_, reject) => { timeoutId = setTimeout(() => { timedOut = true; reject(Error("The on-device translation model did not become ready. Check Chrome's model availability and try again.")); }, 60000); }),
+  ]).finally(() => clearTimeout(timeoutId));
+  let doc;
+  try {
+    const { default: mupdf } = await import("./mupdf.js");
+    const { writeDocx } = await import("./formats.js");
+    doc = new mupdf.PDFDocument(new Uint8Array(await file.arrayBuffer()));
+    checkPages(doc.countPages());
+    const selected = pages(spec, doc.countPages()), lines = [];
+    for (const [index, pageIndex] of selected.entries()) {
+      output.textContent = "Translating page " + (index + 1) + " of " + selected.length + "…";
+      const page = doc.loadPage(pageIndex), structured = page.toStructuredText("preserve-whitespace"), text = structured.asText();
+      structured.destroy(); page.destroy();
+      if (!text.trim()) continue;
+      const chunks = [];
+      for (const paragraph of text.split(/\r?\n/)) {
+        if (!paragraph.trim()) { chunks.push(""); continue; }
+        const sentences = paragraph.match(/.{1,2800}(?:\s|$)|.{1,2800}/g) || [paragraph];
+        for (const sentence of sentences) chunks.push(await translator.translate(sentence));
+      }
+      lines.push("Page " + (pageIndex + 1), ...chunks, "");
+    }
+    if (!lines.length) throw Error("No selectable text was found. Run OCR first for scanned pages.");
+    return [new Blob([writeDocx(lines)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), "translated.docx"];
+  } finally { doc?.destroy(); translator.destroy(); }
+}
 export const tools = [
   ["merge", "Merge PDF", "Combine files into one.", "files"],
   ["compress", "Compress PDF", "Aim for a target file size.", "minimize-2"],
@@ -347,26 +383,28 @@ $("#grid").onclick = (e) => {
         err.message + (files.length ? " Existing files kept." : "");
     }
   }
-  picker.onchange = () => {
-    add(picker.files);
-    picker.value = "";
-  };
-  drop.onkeydown = (e) => {
-    if (["Enter", " "].includes(e.key)) {
+  if (picker && drop) {
+    picker.onchange = () => {
+      add(picker.files);
+      picker.value = "";
+    };
+    drop.onkeydown = (e) => {
+      if (["Enter", " "].includes(e.key)) {
+        e.preventDefault();
+        picker.click();
+      }
+    };
+    drop.ondragover = (e) => {
       e.preventDefault();
-      picker.click();
-    }
-  };
-  drop.ondragover = (e) => {
-    e.preventDefault();
-    drop.classList.add("over");
-  };
-  drop.ondragleave = () => drop.classList.remove("over");
-  drop.ondrop = (e) => {
-    e.preventDefault();
-    drop.ondragleave();
-    add(e.dataTransfer.files);
-  };
+      drop.classList.add("over");
+    };
+    drop.ondragleave = () => drop.classList.remove("over");
+    drop.ondrop = (e) => {
+      e.preventDefault();
+      drop.ondragleave();
+      add(e.dataTransfer.files);
+    };
+  }
 
   $("form").oninput = clear;
   $("#cancel").onclick = () => {
@@ -374,7 +412,7 @@ $("#grid").onclick = (e) => {
     out.textContent = "Cancelled. Your selection is unchanged.";
     preview?.resume();
   };
-  $("form").onsubmit = (e) => {
+  $("form").onsubmit = async (e) => {
     e.preventDefault();
     if (worker) return;
     clear();
@@ -388,6 +426,30 @@ $("#grid").onclick = (e) => {
     if (id === "unlock") options.password = $("#unlock-password").value;
     if (options.error) {
       out.textContent = options.error;
+      return;
+    }
+    if (id === "translate") {
+      if (options.source === options.target) { out.textContent = "Choose two different languages."; return; }
+      preview?.pause();
+      $("#busy").hidden = false;
+      $("#run").hidden = true;
+      $("fieldset").disabled = true;
+      try {
+        const [blob, name] = await translateInPage(files[0], options, spec?.value ?? "", out);
+        url = URL.createObjectURL(blob);
+        out.textContent = "Translated on this device. Review the translation before relying on it.";
+        const link = document.createElement("a");
+        link.href = url; link.download = name; link.className = "cta";
+        link.textContent = "Download " + name + " · " + size(blob.size);
+        out.append(link);
+      } catch (error) {
+        out.textContent = error.message || "Translation could not be completed.";
+      } finally {
+        $("#busy").hidden = true;
+        $("#run").hidden = false;
+        $("fieldset").disabled = false;
+        preview?.resume();
+      }
       return;
     }
     preview?.pause();
