@@ -6,7 +6,7 @@
     "@fontsource-variable/geist": "^5.3.1",
     "@tesseract.js-data/eng": "1.0.0",
     "fflate": "^0.8.4",
-    "lucide": "^1.93.0",
+    "lucide": "^1.96.0",
     "mupdf": "^1.28.6",
     "tesseract.js-core": "6.1.2"
   },
